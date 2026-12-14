@@ -1,0 +1,553 @@
+\documentclass[11pt,a4paper,UTF8]{ctexart}
+\usepackage[margin=26mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array}
+\usepackage{xcolor}
+\definecolor{navy}{RGB}{24,62,93}
+\usepackage[colorlinks=true,linkcolor=navy,citecolor=navy,urlcolor=navy,
+  pdftitle={具有正下密度的连续大素数间隙链},
+  pdfsubject={连续归一化素数间隙、带符号筛权与 Lean 4 无条件形式化}]{hyperref}
+\urlstyle{same}
+\setlength{\emergencystretch}{3em}
+\allowdisplaybreaks[2]
+\numberwithin{equation}{section}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{corollary}[theorem]{推论}
+\newtheorem{lemma}[theorem]{引理}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{注记}
+\renewcommand{\proofname}{\textbf{证明}}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\li}{\operatorname{li}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\CC}{\mathcal C}
+\newcommand{\SSS}{\mathfrak S}
+\newcommand{\abs}[1]{\lvert#1\rvert}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+
+\begin{document}
+
+\begin{center}
+{\small\color{navy}研究手稿 \quad / \quad Lean 4.36.0 无条件形式化中文版 \quad / \quad 2026 年 12 月 14 日}\\[12pt]
+{\LARGE\bfseries 具有正下密度的连续大素数间隙链}\\[8pt]
+{\large 固定精度差分盒并集的正比例估计与 Lean 4 形式化}
+\end{center}
+
+\begin{abstract}
+对任意固定的正整数 $k$ 与实数 $C>0$，存在正比例的素数起点，开启一段长度为 $k$ 的连续素数间隙，其中每个间隙都严格大于其左端素数自然对数的 $C$ 倍。进一步地，还可以同时要求每个间隙按任意给定的固定倍率 $A>1$ 严格递增，或者按反向倍率严格递减。更一般地，任取一条足够长的非降实数节点表（允许节点重复），将沿长度 $k+1$ 的严格递增子列所形成的全部连续差分向量收集成有限集；则对任意预先固定的精度 $\eps>0$，连续 $k$ 个归一化素数间隙构成的向量以正下密度落在该有限集的 $\eps$-邻域内。证明构造了由带符号除数和组成的非负权重，用以压制短区间之间的素数并独立调节各短区间内的加权素数均值；二阶阶乘矩上界只需在等差数列中一次处理一个素数；进一步结合一维线性筛估计，将配对系数严格压低到 $4$ 以下（至 $\kappa=3.999$），从而得到单间隙 $4$ 节点、双间隙 $26$ 节点以及一般 $K>7.998k^2-2kH_{k-1}-2$ 的锐化门槛。
+\end{abstract}
+
+\smallskip
+\noindent\textbf{验证状态与 AI 贡献声明。}
+本文的全部主要结论——定理~\ref{thm:chains}、定理~\ref{thm:diff} 及其素数下标正下密度推论、单间隙 $4$ 节点定理、双间隙 $26$ 节点定理以及 $\kappa=4$ 的较短基础版——均已在 \textbf{Lean~4.36.0} 中完成无条件形式化证明（共 8 条顶层导出定理、147 个本地证明模块、1,501 条本地定理声明，零 \texttt{sorry}、零自设公理；传递公理严格限于 \texttt{propext}、\texttt{Classical.choice} 与 \texttt{Quot.sound}）。全部 8 条顶层声明完全仅使用 Lean~4 与 Mathlib 标准库概念陈述，未引入任何自定义包装谓词；导出的 62,033 条定理依赖闭包在移除 \texttt{LEAN\_PATH} 的空环境中通过 \texttt{leanchecker --from-export} 默认内核回放（退出码 0），详见附录~\ref{app:lean}。由于解析输入采用经典素数计数型 Bombieri--Vinogradov 定理（其内部依赖 Siegel 定理），下密度常数 $c,\delta>0$ 与充分大阈值 $X_0,N_0$ 为非有效存在量；而定理~\ref{thm:chains} 中的间隙上界常数 $D=4(C+1)(4(A+1))^{8k^2}+2$ 是完全显式的。
+
+\smallskip\noindent
+本研究采用人机协作的研究模式。核心数学证明的探索、推导、改进及 Lean~4 形式化主要由 AI 系统（GPT-6.3-Astra，经由 Dots 与 Codex）完成（\emph{developed primarily by AI systems}），并复用了 Mathlib 及锁定版 Goldbach 证明仓中的社区形式化模块（特别致谢 \texttt{lixiang90} 的 \texttt{AnalyticNumberTheory-Lean}）；Gemini~4~Neon（Antigravity）协助完成了顶层声明与公理独立审查、离线复验包整理、英文定稿修订与本中文版编校。人类作者负责选题、研究方向引导、工作流编排、独立复验组织与学术规范审查，并对最终发布成果承担责任。外部数学同行评议与优先权核实保持开放。
+
+\newpage
+\tableofcontents
+\newpage
+
+\section{主要结果与文献对照}\label{sec:intro}
+
+记 $p_n$ 为第 $n$ 个素数，令 $d_n=p_{n+1}-p_n$，并定义连续 $k$ 个归一化素数间隙向量
+\[
+  \mathbf g_n^{(k)}
+   =\left(\frac{d_n}{\log p_n},\ldots,
+                \frac{d_{n+k-1}}{\log p_{n+k-1}}\right).
+\]
+全文所有对数均为自然对数，且每个起点下标 $n$ 至多计数一次。
+
+\begin{theorem}[连续大素数间隙链]\label{thm:chains}
+固定整数 $k\ge1$ 以及实数 $C>0$、$A>1$。存在仅依赖于 $(k,C,A)$ 的常数 $c>0$ 与 $D>C$（可显式取 $D=4(C+1)(4(A+1))^{8k^2}+2$），使得对一切充分大的实数 $X$，至少有 $cX/\log X$ 个下标 $n$ 满足
+\begin{equation}\label{eq:chains}
+ \begin{gathered}
+ X<p_n<\cdots<p_{n+k}\le 2X,\qquad
+ C<d_{n+j}/\log p_{n+j}<D\quad (0\le j<k),\\
+ d_{n+j+1}>A d_{n+j}\quad(0\le j<k-1).
+ \end{gathered}
+\end{equation}
+将最后一行替换为反向倍率条件 $d_{n+j}>A d_{n+j+1}$（$0\le j<k-1$），结论同样独立成立（且两方向可共用同一组 $D$ 与 $c$）。特别地，$D\le (C+1)(4A+4)^{O(k^2)}$，其中隐含常数为绝对常数。
+\end{theorem}
+
+特别地，上述递增或递减间隙链各自在素数下标集中都具有正的下渐近密度：只需取 $X=p_N/2$ 并结合素数定理即可。由于 $p_n/n\sim\log p_n$ 且
+\[
+    \frac{p_{n+1}}{n+1}>\frac{p_n}{n}
+       \quad\Longleftrightarrow\quad d_n>\frac{p_n}{n},
+\]
+取 $C=2$ 立即得到：对任意固定 $k\ge1$，序列 $p_n/n$ 连续严格递增 $k$ 次的起点下标集具有正的下渐近密度。
+
+对任意非降实数表 $\boldsymbol\beta=(\beta_1,\ldots,\beta_K)$（允许相邻节点相等），定义其 $k$ 阶有限差分集
+\[
+ \mathcal D_k(\boldsymbol\beta)=
+ \big\{(\beta_{i_1}-\beta_{i_0},\ldots,\beta_{i_k}-\beta_{i_{k-1}}):
+                         1\le i_0<\cdots<i_k\le K\big\}.
+\]
+对有限非空集 $F\subset\R^k$，令 $\operatorname{dist}_\infty(x,F)=\min_{y\in F}\norm{x-y}_\infty$。记调和数 $H_j=\sum_{i=1}^j 1/i$，约定 $H_0=0$。
+
+\begin{theorem}[有限差分盒并集的正下密度]\label{thm:diff}
+设 $k\ge1$ 为整数，并设整数 $K$ 满足
+\begin{equation}\label{eq:K}
+ \begin{cases}
+    K\ge4,& k=1,\\
+    K>7.998 k^2-2k H_{k-1}-2,& k\ge2 .
+ \end{cases}
+\end{equation}
+则对任意非降实数表 $\boldsymbol\beta=(\beta_1,\ldots,\beta_K)$ 与任意固定容差 $\eps>0$，对一切充分大的实数 $X$ 均有
+\begin{equation}\label{eq:union}
+ \#\left\{n:\ \begin{array}{l}
+    X<p_n<\cdots<p_{n+k}\le 2X,\\
+    \operatorname{dist}_\infty(\mathbf g_n^{(k)},
+                  \mathcal D_k(\boldsymbol\beta))<\eps
+ \end{array}\right\}
+ \gg_{k,\boldsymbol\beta,\eps}\frac{X}{\log X}.
+\end{equation}
+\end{theorem}
+
+由此立得：单间隙（$k=1$）只需 $K=4$ 个节点，双间隙（$k=2$）只需 $K=26$ 个节点。若略去第~\ref{sec:pair-below-four}~节的线性筛改进，一条更短的论证（取 $\kappa=4$）即可在基础门槛 $K\ge5$（$k=1$）与 $K>8k^2-2kH_{k-1}-2$（$k\ge2$，故 $k=2$ 需 $27$ 个节点）下得出同一结论。
+
+需要特别说明的是：\eqref{eq:union} 中的计数针对的是有限个开差分盒的\textbf{并集}——不同的素数起点 $n$ 可以各自选取 $\boldsymbol\beta$ 中不同的严格递增下标子列。本文不声称某个预先指定的单一差分盒具有正下密度，也不声称下界关于 $\eps\downarrow 0$ 一致。若令 $\eps\downarrow 0$ 并依次选取充分大的 $X$，再对有限个节点子列抽取子列，即可立即推得 $\mathcal D_k(\boldsymbol\beta)$ 中至少存在一个元素是向量列 $\mathbf g_n^{(k)}$ 的极限点。
+
+\begin{proof}[由定理~\ref{thm:diff} 推导定理~\ref{thm:chains}]
+取 $K=8k^2+1$（基础版门槛即已足够）、$r=4(A+1)$、$T=4(C+1)$，令 $\beta_i=T(r^{i-1}-1)$ 并取 $\eps=1$。任意两个不同节点的差都落在区间 $[T(r-1),\,Tr^{K-1}]$ 中。对任意三个选中下标 $i<j<l$，记 $U=Tr^{j-1}$，则第一段差至多为 $U$，第二段差至少为 $(r-1)U$。于是对应归一化间隙的比值严格大于
+\[
+  \frac{(r-1)U-1}{U+1}>2A.
+\]
+将 $\beta_i$ 替换为镜像表 $\beta_K-\beta_{K+1-i}$，即得倒数比值的相同下界。由于 $(X,2X]$ 内所有素数的自然对数之比小于 $2$，上述倍率不等式对原始素数间隙 $d_{n+j}$ 本身同样成立。取 $D=Tr^{K-1}+2=4(C+1)(4(A+1))^{8k^2}+2$，并取两方向下密度常数的较小值即可。
+\end{proof}
+
+\subsection*{文献背景与结果对照}
+
+OpenAI~\cite[Theorem 1.1]{OAI} 证明了超过任意固定倍对数的\emph{单个}大素数间隙具有正下密度；丁--李--张（Ding--Li--Zhang~\cite[Theorem 1.4]{DLZ}）将此推进至二进区间内素数\emph{两侧}同时出现大间隙的情形。本文推广到任意固定长度 $k$ 的连续大素数间隙链，并允许按任意固定倍率 $A>1$ 逐步放大或缩小。Ford--Maynard--Tao~\cite[Theorem 1]{FMT} 研究了连续大间隙链中最小间隙的极大尺度，但所构造的起点不占正比例；Banks--Freiberg--Turnage-Butterbaugh~\cite[Corollary 1]{BFTB} 利用有界平移给出了无穷多递增与递减链；Maynard~\cite[Theorem 3.3]{Maynard} 对总直径有界的素数团（甚至在固定既约剩余类中）得到了正比例。
+
+对于 $k\ge2$ 的有限差分集极限点，Banks--Freiberg--Maynard~\cite{BFM} 的牛津定稿使用 $8k^2+16k$ 个节点（其早期 arXiv 稿~\cite{BFMpre} 为 $8k^2+8k$），Baker--Freiberg~\cite[Theorem 6.4]{BF} 在其他归一化下亦使用 $8k^2+16k$ 个节点。本文采用对数归一化，将节点数进一步压低至 $K>7.998k^2-2kH_{k-1}-2$，并将「存在极限点」提升为「任意固定精度 $\eps>0$ 下在每个充分大二进区间内均有正下密度」。对 $k=1$，Merikoski~\cite[Theorem 1]{Mer} 的极限点定理已用到 $4$ 个节点；本文的四节点定理将其频率从「无穷多个」加强为「固定精度下的正比例」。
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+文献 & 目标对象 & 节点数要求 & 频率结论 \\
+\midrule
+OpenAI (2026-09)~\cite{OAI} & 单个大间隙 ($k=1$) & --- & 正下密度 \\
+Ding--Li--Zhang (2026)~\cite{DLZ} & 双侧大间隙 ($k=2$) & --- & 正下密度 \\
+BFM (2016)~\cite{BFM} & 连续 $k$ 间隙差分集 & $8k^2+16k$ & 存在极限点 \\
+Merikoski (2020)~\cite{Mer} & 单间隙差分集 ($k=1$) & $4$ & 存在极限点 \\
+\textbf{本文（Lean~4.36.0）} & \textbf{连续 $k$ 间隙差分盒并} & \textbf{$4, 26, >7.998k^2-2kH_{k-1}-2$} & \textbf{固定精度正下密度} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{核心证明思路}
+
+我们在扰动后的节点周围布置互不相交的短区间，构造由带符号除数和拼成的非负权重：一方面令短区间之外的间隔区域几乎不含素数，另一方面独立调节每个短区间内的素数一阶加权均值。估计同一短区间内素数对的二阶矩时，先在「两移位均为素数」的事件上精确消去权重的对应坐标，再仅将其中一个素数指示函数替换为筛法上界，于是剩下一个素数只需经典 Bombieri--Vinogradov 定理即可处理。相邻维度除数和的抵消沿袭~\cite[Sections 3--5]{OAI} 的思想，但本文独立给出同时使用正号与交替符号所需的全部估计，不依赖任何 2026 年预印本。
+
+组合层面的关键在于：我们必须数出\emph{连续}素数落在不同区间的链，而不仅仅是区间非空。位于表两端附近的重复占区打断的链比位于中部的短，因此给不同位置赋予非均匀的加权均值 $\Lambda_i=1/(\kappa h_i)$ 能够显著节省节点总数。
+
+\section{从加权计数到连续素数}\label{sec:reduction}
+
+在最后一步之前先设 $X$ 为整数，记 $L=\log X$，用 $\E$ 表示整数 $X<m\le 2X$ 上的均匀平均，$\PP$ 表示素数集。设 $B_0,\ldots,B_K$ 是 $[0,HL]$ 内互不相交的整数移位集（$H$ 固定），每个集合都是有界个整数区间的并，满足
+\[
+  |B_i|/L\longrightarrow \xi_i>0,\qquad
+  R_i=R_i(m)=\sum_{a\in B_i}\one_{\PP}(m+a).
+\]
+当 $X\to\infty$ 时，除移位集 $B_i$ 随 $X$ 伸缩外，其余所有数据（包括 $K$）均保持固定。
+
+\begin{proposition}[加权计数估计]\label{prop:counts}
+任取 $\Lambda_0,\ldots,\Lambda_K\ge0$ 与 $\eta>0$。存在非负权 $W=W_X(m)\ge0$ 满足
+\begin{equation}\label{eq:mass}
+       \E W\longrightarrow1,\qquad \E W^2=O(1),
+\end{equation}
+且对每个 $0\le i\le K$ 均有
+\begin{align}
+ \limsup_{X\to\infty}\big|\E W R_i-\Lambda_i\big|&\le\eta,
+     \label{eq:mean}\\
+ \limsup_{X\to\infty}\E W R_i(R_i-1)&\le \kappa\Lambda_i^2+\eta,
+     \label{eq:fact}
+\end{align}
+其中可取 $\kappa=3.999$。\eqref{eq:mass} 中的隐含常数可依赖于所有固定参数与 $\eta$。
+\end{proposition}
+
+第~\ref{sec:mixed}--\ref{sec:weights}~节先证得 $\kappa=4$ 的基础版，第~\ref{sec:pair-below-four}~节再将其推进至 $\kappa=3.999$。下面先保持 $\kappa$ 显式，由命题~\ref{prop:counts} 推导定理~\ref{thm:diff}。
+
+\subsection{确定性字不等式}
+
+设 $B_1,\ldots,B_K$ 从左到右依次排列，令 $J=\bigcup_{i=1}^K B_i$，$R=\sum_{i=1}^K R_i$。将 $a\in J$ 中使 $m+a$ 为素数的所有项按递增顺序排列，并记录它们所属的区间下标，得到一条长度为 $R$ 的非降字。记 $\mathcal E$ 为事件「该字中存在连续 $k+1$ 项具有两两不同的下标」（此处尚仅限于 $J$ 内，还未排除 $B_0$ 中的素数）。
+
+当 $k=1$ 时令 $Y=\sum_{i=1}^K \one_{\{R_i>0\}}$；当 $k\ge2$ 时定义
+\begin{equation}\label{eq:score}
+ \begin{aligned}
+ h_i&=\min(k,i,K+1-i),\\
+ Y&=\one_{\{R_1>0\}}+\one_{\{R_K>0\}}
+    +\sum_{i=2}^{K-1}\left(R_i-h_i\binom{R_i}{2}\right).
+ \end{aligned}
+\end{equation}
+
+\begin{lemma}\label{lem:word}
+对所有 $K\ge k+1$ 均有确定性不等式
+\[
+  Y\le k+R\one_{\mathcal E}.
+\]
+\end{lemma}
+
+\begin{proof}
+恒有 $Y\le R$，故只需考虑 $\mathcal E$ 不发生的情形。当 $k=1$ 时至多有一个区间非空，结论显然。当 $k\ge2$ 时，在第一个区间（若非空）仅保留最后一个元素，在最后一个区间（若非空）仅保留第一个元素。这样得到的缩短字是原字的连续子段。在每条相邻两项相等的边处将缩短字切开，每一段都严格递增，从而长度至多为 $k$。
+
+在标号为 $i\le K/2$ 的切口处，将其紧邻左侧整段的长度记账到该切口，该段长度至多为 $\min(k,i)=h_i$；在标号为 $i>K/2$ 的切口处，将其紧邻右侧整段的长度记账到该切口，该段长度至多为 $\min(k,K+1-i)=h_i$。因切口标号单调不减，没有任何一段被重复记账，且至多有一段未被记账（长度至多 $k$）。首尾区间不产生切口，而标号 $i$ 的切口数至多为 $\binom{R_i}{2}$。由此缩短字的总长至多为 $k+\sum_{i=2}^{K-1} h_i\binom{R_i}{2}$（空字情形亦然），移项即证。
+\end{proof}
+
+\subsection{加权均值的最优选取}
+
+在命题~\ref{prop:counts} 中取 $\Lambda_0=0$。对任意 $\Lambda_i>0$ 的区间，由 Cauchy--Schwarz 不等式得
+\[
+  \liminf_{X\to\infty}\E W\one_{\{R_i>0\}}
+    \ge \frac{(\Lambda_i-\eta)_+^2}
+               {\Lambda_i+\kappa\Lambda_i^2+2\eta}.
+\]
+先取大而固定的 $\Lambda_i$ 再取小 $\eta$，该下界可任意逼近 $1/\kappa$。当 $k=1$ 时对全部区间采用此策略；当 $k\ge2$ 时仅对首尾区间 $i=1,K$ 采用此策略，而对每个内部区间 $2\le i\le K-1$ 选取最优均值 $\Lambda_i=1/(\kappa h_i)$。它在 $\liminf \E WY$ 中的贡献在误差 $O_k(\eta)$ 内至少为
+\[
+  \Lambda_i-\frac{\kappa h_i}{2}\Lambda_i^2 = \frac{1}{2\kappa h_i}.
+\]
+因此，要使 $\liminf \E WY>k$，只需满足严格不等式
+\begin{equation}\label{eq:criterion}
+ \frac{K}{\kappa}>1\quad(k=1),\qquad
+ \frac{2}{\kappa}+\frac{1}{2\kappa}\sum_{i=2}^{K-1}\frac{1}{h_i}>k\quad(k\ge2).
+\end{equation}
+当 $k\ge2$ 且 $K\ge 2k-1$ 时，左侧恰好化为
+\[
+ \frac{1}{2\kappa}\left(4+2(H_{k-1}-1)+\frac{K-2k+2}{k}\right)
+ =\frac{K+2k H_{k-1}+2}{2\kappa k}.
+\]
+代入 $\kappa=3.999$，条件~\eqref{eq:K} 蕴含 $K\ge 2k-1$ 与~\eqref{eq:criterion}；代入 $\kappa=4$ 则给出基础门槛。
+
+固定上述均值，使对一切充分小的 $\eta$ 均保留正余量 $2\delta>0$。当 $\eta\le1$ 时，由~\eqref{eq:mean}--\eqref{eq:fact} 及 $R^2\le K\sum_{i=1}^K R_i^2$ 得 $\limsup \E WR^2\le M$，其中有限常数 $M>0$ 与 $\eta$ 无关。再固定充分小的 $\eta$ 使 $\sqrt{M\eta}<\delta$。由引理~\ref{lem:word} 与~\eqref{eq:mass} 得 $\liminf \E WR\one_{\mathcal E}\ge 2\delta$。因 $\limsup \E W\one_{\{R_0>0\}}\le\eta$，用 Cauchy--Schwarz 扣去 $R_0>0$ 得 $\liminf \E WR\one_{\mathcal E\cap\{R_0=0\}}\ge\delta$；再用一次 Cauchy--Schwarz 得 $\liminf \E W\one_{\mathcal E\cap\{R_0=0\}}\ge\delta^2/M$。最后利用~\eqref{eq:mass} 与 Cauchy--Schwarz 去掉权重 $W$，即知至少有 $\gg X$ 个整数 $m$ 同时满足 $\mathcal E$ 与 $R_0=0$。
+
+\subsection{区间排布与去重}
+
+\begin{proof}[假定命题~\ref{prop:counts} 证明定理~\ref{thm:diff}]
+将节点整体平移使 $\beta_1=0$。令 $\beta'_i=\beta_i+i\eps/(8K)$ 并取 $0<\omega<\eps/(16K)$。定义 $B_i=\Z\cap[\beta'_i L,(\beta'_i+\omega)L)$（$1\le i\le K$），并令 $B_0$ 为从首区间左端到末区间右端之间所有其余整数移位。即便原节点存在重合，这些集合仍两两不相交且满足 $\xi_i>0$（含 $\xi_0>0$）。
+
+在前述计数中丢弃末尾 $O_H(L)$ 个起点，从而保证检出的所有素数都落在 $(X,2X]$ 内。当 $R_0=0$ 时，见证 $\mathcal E$ 的 $k+1$ 个素数之间不含任何漏掉的素数，因而正是全体素数序列中的连续 $k+1$ 个素数。除以 $L$ 后，各间隙与对应原节点差之偏差至多为 $\eps/8+\omega$；将分母中的 $L$ 换成左端素数自身的对数仅带来 $O_H(1/L)$ 误差，故所选链严格满足~\eqref{eq:union} 中的 $\eps$-容差。对每个好起点 $m$ 任选一条这样的链，由于 $p_n-m\in J$，同一个首素数 $p_n$ 至多来自 $|J|=O(L)$ 个不同的 $m$，除以该重数即得~\eqref{eq:union}。对一般实数 $X$，应用于 $\lfloor X\rfloor$ 即可。
+\end{proof}
+
+\section{至多含一个素数条件的除数和}\label{sec:mixed}
+
+本节建立命题~\ref{prop:counts} 所需的解析估计。误差项均以加法形式给出，因而自动涵盖奇异级数为零的移位元组。
+
+\subsection{混合矩渐近}
+
+设有限指标集 $\Gamma$（大小 $M$）划分为若干组 $\Gamma_r$，给每个坐标 $\gamma$ 指定整数移位 $b_\gamma\in[0,HL]$。映射 $\gamma\mapsto b_\gamma$ 的非空纤维记为 $\Gamma(1),\ldots,\Gamma(t)$（故 $t$ 计不同移位个数）。对每组取 $[0,\infty)^{\Gamma_r}$ 上的实函数 $F_r$，它可光滑紧支延拓至 $\R^{\Gamma_r}$，且在非负象限上当 $\sum_{\gamma\in\Gamma_r}v_\gamma>\rho_r$ 时为零。记 $\mu$ 为 M\"obius 函数，定义
+\[
+ D_{F_r}(m)=
+  \sum_{\substack{d_\gamma\mid m+b_\gamma\\\gamma\in\Gamma_r}}
+       \left(\prod_{\gamma\in\Gamma_r}\mu(d_\gamma)\right)
+       F_r\left((\log d_\gamma/L)_{\gamma\in\Gamma_r}\right).
+\]
+取 $P_0(m)=1$ 或 $P_1(m)=L\one_{\PP}(m+a)$，其中标记移位 $a\in[0,HL]\cap\Z$ 与所有 $b_\gamma$ 均不相同。记 $\HH$ 为全部不同移位构成的集合（当 $\delta=1$ 时含 $a$），定义奇异级数
+\[
+ \SSS(\HH)=\prod_p\left(1-\frac{\nu_p(\HH)}{p}\right)(1-1/p)^{-|\HH|},\qquad
+ \nu_p(\HH)=|\HH\bmod p|.
+\]
+
+\begin{lemma}\label{lem:mixed}
+固定 $\delta\in\{0,1\}$、分组、光滑函数及移位相等模式。假定 $\sigma=\sum_r\rho_r<1$（若 $\delta=0$）或 $\sigma<1/2$（若 $\delta=1$）。则关于移位一致地有
+\begin{equation}\label{eq:mixed}
+   \E P_\delta(m)\prod_r D_{F_r}(m)
+    =L^{-t}\big(\SSS(\HH)\,\CC+o(1)\big),
+\end{equation}
+其中有限常数 $\CC$ 仅依赖于函数族与相等模式。若每个纤维大小均为 $1$ 或 $2$，记 $f_r=(-1)^{|\Gamma_r|}(\prod_{\gamma\in\Gamma_r}\partial_\gamma)F_r$，则
+\begin{equation}\label{eq:fibre}
+ \CC=\int\prod_r f_r((y_\gamma)_{\gamma\in\Gamma_r})
+                     \prod_{i:\,|\Gamma(i)|=2}\dd s_i,\qquad
+ y_\gamma=
+  \begin{cases}
+      0,&\gamma\in \Gamma(i),\ |\Gamma(i)|=1,\\
+      s_i,&\gamma\in \Gamma(i),\ |\Gamma(i)|=2,
+  \end{cases}
+\end{equation}
+所有积分变量 $s_i$ 均跑遍 $[0,\infty)$。
+\end{lemma}
+
+\begin{proof}[证明梗概]
+分三步完成：
+\begin{enumerate}
+\item \textbf{等差数列与 Bombieri--Vinogradov 归约。} 展开除数和后仅剩无平方因子元组 $\mathbf d$，记 $q=\lcm_{\gamma}d_\gamma\le X^\sigma$。称 $\mathbf d$ 相容，若对每个 $p\mid q$，满足 $p\mid d_\gamma$ 的所有 $b_\gamma$ 模 $p$ 同余，且在 $\delta=1$ 时该余类异于 $a\bmod p$。相容元组将 $m$ 限定于模 $q$ 的唯一剩余类（且在 $\delta=1$ 时 $m+a$ 落于既约剩余类）。对固定 $q$ 至多有 $B^{\omega(q)}$（$B=2^M$）个元组。当 $\delta=0$ 时，每个元组计数误差至多 $1$，总误差 $O(X^{\sigma-1}L^{O_M(1)})$。当 $\delta=1$ 时，借助经典素数计数型 Bombieri--Vinogradov 定理（\cite[Lemma 3.4]{BV}）与 Cauchy--Schwarz 不等式，误差对任意固定 $A>0$ 均为 $O_A(L^{-A})$。于是左侧在 $O_A(L^{-A})$ 内等于密度模型和
+\[
+ b_X^\delta\sum_{\mathbf d}\rho_\delta(\mathbf d)\prod_\gamma\mu(d_\gamma)\prod_r F_r\big((\log d_\gamma/L)_{\gamma\in\Gamma_r}\big),
+ \qquad b_X=\frac{L}{X}(\li(2X)-\li(X))=1+O(1/L).
+\]
+\item \textbf{Fourier 反演与 Euler 乘积。} 对 $e^{\sum v_\gamma}F_r(v)$ 的光滑紧支延拓做 Fourier 反演，写 $\prod_r F_r=\int_{\R^M}\Phi(\mathbf u)\exp(-\sum_\gamma w_\gamma v_\gamma)\dd\mathbf u$，其中 $w_\gamma=1+\mathrm i u_\gamma$，并令 $z_\gamma=w_\gamma/L$。利用 $\prod_p(1+O_M(p^{-1-1/L}))\ll_M L^{O_M(1)}$ 交换求和与积分，截去 $\max_\gamma|u_\gamma|>\sqrt L$ 仅失任意负幂次 $L$。将每个素数处的局部因子 $P_p(\mathbf z)$ 与正则化乘积
+\[
+ B_p(\mathbf z)=\prod_{i=1}^t\prod_{\emptyset\ne S\subset\Gamma(i)}(1-p^{-1-z_S})^{-(-1)^{|S|}}
+\]
+相除得 $H_p(\mathbf z)=P_p(\mathbf z)/B_p(\mathbf z)$。沿从 $\mathbf 0$ 到 $\mathbf z$ 的线段求导并用 Mertens 估计，不除以任何可能为零的局部因子即可得加法误差 $\prod_p H_p(\mathbf z)=\SSS(\HH)+O_M(L^{-1/2}(\log L)^{O_M(1)})$。同时
+\[
+ \prod_p B_p(\mathbf z)=L^{-t}(1+O_M(L^{-1/2}))\prod_{i=1}^t\prod_{\emptyset\ne S\subset\Gamma(i)} w_S^{(-1)^{|S|+1}},
+\]
+积分即得~\eqref{eq:mixed}。
+\item \textbf{纤维大小至多为 $2$。} 单点纤维贡献 $w_\gamma$，对偶纤维利用恒等式 $\frac{w_\gamma w_{\gamma'}}{w_\gamma+w_{\gamma'}}=\int_0^\infty w_\gamma w_{\gamma'}e^{-(w_\gamma+w_{\gamma'})s_i}\dd s_i$，经 Fubini 与反演将每个 $w_\gamma$ 还原为负偏导 $-\partial_\gamma$，即得~\eqref{eq:fibre}。
+\end{enumerate}
+\end{proof}
+
+\subsection{奇异级数的平均}
+
+\begin{lemma}\label{lem:singular}
+固定 $s\ge1$。对每个 $1\le i\le s$，设 $S_i\subset[0,HL]$ 是有界个整数区间的并，满足 $|S_i|\asymp L$（各 $S_i$ 允许重合）。则
+\begin{equation}\label{eq:singular}
+ \sum_{\substack{a_i\in S_i\ (1\le i\le s)\\a_i\text{ 两两不同}}}
+     \SSS(\{a_1,\ldots,a_s\})=(1+o(1))\prod_{i=1}^s|S_i|.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+取 $y=\tfrac14\log L$，$Q=\prod_{p\le y}p\le L^{1/2}$。在截断至 $y$ 的 Euler 乘积中统一保留 $(1-1/p)^{-s}$。若各 $a_i\bmod Q$ 独立均匀分布，由中国剩余定理，每个素数处的期望未占余类比例恰为 $(1-1/p)^s$，故截断乘积的期望精确为 $1$。单个 $a_i$ 在 $S_i$ 上均匀分布时，其模 $Q$ 分布与均匀分布的全变差距离为 $O(Q/L)$，而截断乘积 $\ll_s(\log y)^{O_s(1)}$，重复元组占比 $O_s(1/L)$。对互异元组记 $\Delta=\prod_{i<j}|a_i-a_j|$，则 $\log\Delta=O_{H,s}(\log L)$，从而大素数尾乘积的对数绝对值至多 $O_s(\sum_{p>y}p^{-2}+\sum_{p>y,p\mid\Delta}1/p)\ll_{H,s} 1/y+(\log L)/(y\log y)=o(1)$，结合截断乘积非负即证。
+\end{proof}
+
+\section{调节素数计数}\label{sec:weights}
+
+\subsection{平方乘积权与素数移位删除}
+
+固定 $\tau>0$ 使 $\sigma=2(K+1)\tau<1/2$（可任取充分小）。对每个区域 $0\le i\le K$ 选取有限族实对称函数 $f_{i,j}$（$j\ge0$），其中 $j\ge1$ 时 $f_{i,j}$ 光滑紧支于 $\{t\in(0,\infty)^j:\sum_l t_l<\tau\}$。定义累积积分 $F_{i,j}(v)=\int_{t_l\ge v_l}f_{i,j}(t)\dd t$（$F_{i,0}=f_{i,0}$），以及
+\begin{equation}\label{eq:prod}
+ Z_i=\sum_{j\ge0}\sum_{\substack{S\subset B_i\\|S|=j}}D_{F_{i,j}}(m;S),\qquad
+ \alpha_{i,j}=\frac{\xi_i^j}{j!},\qquad
+ w_i=\sum_{j\ge0}\alpha_{i,j}\norm{f_{i,j}}_2^2,\qquad
+ W=\prod_{i=0}^K\frac{Z_i^2}{w_i}.
+\end{equation}
+记算子 $T$ 对最后一个变量在 $[0,\infty)$ 上积分。对 $b\in\{0,1,2\}$，令
+\begin{equation}\label{eq:delete}
+ f_{i,j}^{[b]}=\sum_{l=0}^b\binom{b}{l}T^l f_{i,j+l},\qquad
+ D_{i,b}=\frac{1}{w_i}\sum_{j\ge0}\alpha_{i,j}\norm{f_{i,j}^{[b]}}_2^2.
+\end{equation}
+对子集 $A\subset B_i$（$|A|=b$），记 $Z_i^{(A)}$ 为将 $B_i$ 换为 $B_i\setminus A$ 并改用 $f_{i,j}^{[b]}$ 所得的和式。
+
+\begin{lemma}[素数移位删除]\label{lem:delete}
+若对所有 $a\in A$ 均有 $m+a$ 为素数，则 $Z_i=Z_i^{(A)}$。
+\end{lemma}
+
+\begin{proof}
+因 $m+a>X$ 且 $\tau<1$，在素数移位处支撑内唯一除数是 $1$，其对数坐标为 $0$。任意剩余大小 $j$ 的子集可通过 $l$ 个被删移位以 $\binom{b}{l}$ 种方式扩充；在累积积分中将对应坐标置零即积分掉这些变量，求和恰得~\eqref{eq:delete}。
+\end{proof}
+
+取 $0<\rho<1/4-\sigma/2$ 及实函数 $G\in C_c^\infty(\R)$ 满足 $G(0)=1$ 且 $v\ge\rho$ 时 $G(v)=0$，记 $c_G=\int_0^\infty |G'(t)|^2\dd t$。
+
+\begin{lemma}[矩估计]\label{lem:moment}
+对上述固定选取，权重~\eqref{eq:prod} 满足~\eqref{eq:mass} 及
+\begin{equation}\label{eq:moments}
+ \E W R_i\longrightarrow \xi_i D_{i,1},\qquad
+ \limsup_{X\to\infty}\E W R_i(R_i-1)\le c_G\,\xi_i^2 D_{i,2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}[证明要点]
+展开 $\prod_i Z_i^2$ 时，若任一区域的两因子选取了不同子集，就会出现单点纤维，按~\eqref{eq:fibre} 将导数落在坐标边界上取值为零；因此仅相等子集贡献主项，结合引理~\ref{lem:singular} 得 $\E W\to1$。对 $\E W^2$，总支撑参数至多 $2\sigma<1$，直接由有界性得 $\E W^2=O(1)$。计算 $\E W R_i$ 时，先对标记移位 $a\in B_i$ 应用引理~\ref{lem:delete}（$A=\{a\}$），于是标记移位独立于其余全部坐标，总支撑 $\le\sigma<1/2$，得 $\E WR_i\to\xi_i D_{i,1}$。对有序互异对 $(a,b)$ 定义 $U_{ab}=(Z_i^{(\{a,b\})})^2/w_i\cdot\prod_{l\ne i}Z_l^2/w_l$，利用逐点不等式
+\begin{equation}\label{eq:pairmajor}
+ W\one_{\PP}(m+a)\one_{\PP}(m+b)\le U_{ab}\one_{\PP}(m+a)D_G(m;\{b\})^2
+\end{equation}
+（当 $m+a,m+b$ 同为素数时精确取等），右侧仅含一个素数标记且总支撑 $\le\sigma+2\rho<1/2$，展开即得上界 $c_G\xi_i^2D_{i,2}$。
+\end{proof}
+
+\subsection{跨维近似特征向量与 \texorpdfstring{$\kappa=4$}{kappa = 4} 基础版}
+
+\begin{lemma}\label{lem:tune}
+给定 $\xi>0$、$\Lambda\ge0$ 与任意 $\tau>0$，存在一列形如~\eqref{eq:prod} 的有限函数族，使得 $w\to1$、$\xi D_1\to\Lambda$ 且 $\xi^2 D_2\to\Lambda^2$。
+\end{lemma}
+
+\begin{proof}[证明梗概]
+当 $\Lambda=\xi$ 时取 $f_0=1$ 即可；否则取符号 $e\in\{-1,1\}$ 与 $u>0$ 使 $1+e\sqrt{u/\xi}=\sqrt{\Lambda/\xi}$（$e=-1,u=\xi$ 用于压零均值，$e=1$ 用于放大均值）。选 $0<b_0<b_1<\tau$ 及非负光滑紧支函数 $g$ 满足 $\int g^2=1$、$\int g=\sqrt u$、$\int t g(t)^2\dd t<b_0$，并取光滑截断 $\chi$（$[0,b_0]$ 上为 $1$，$[b_1,\infty)$ 上为 $0$）。对大整数 $d$ 令 $h=\lfloor\sqrt d\rfloor$，仅在维度 $d-h+1\le j\le d$ 上设
+\[
+ f_j(t)=\frac{e^j}{\sqrt{h\alpha_j}}\,d^{j/2}\left(\prod_{l=1}^j g(dt_l)\right)\chi(t_1+\cdots+t_j).
+\]
+在乘积概率密度下 $\sum_{l=1}^j t_l\le b_0-2U/d$ 的概率为 $1-O_g(1/d)$（Chebyshev 不等式），于是在该事件上所有截断均等于 $1$，每次积分算子 $T$ 近似乘以 $e\sqrt{u/d}$，从而算子 $f_j\mapsto f_j^{[b]}$ 近似乘以 $(1+e\sqrt{u/\xi})^b$。令 $d\to\infty$ 即得极限。
+\end{proof}
+
+因为 $c_G$ 可从上方任意逼近 $1/\rho$，而 $\rho<1/4-\sigma/2$ 可任意接近 $1/4$，所以先选充分小 $\tau$ 与接近 $4$ 的 $c_G$，再按引理~\ref{lem:tune} 在各区域独立固定有限函数族，最后令 $X\to\infty$，即完成命题~\ref{prop:counts} 的 $\kappa=4$ 基础版（已足以推出定理~\ref{thm:chains}）。（注：Lean 形式化在 \texttt{ChannelBudget}/\texttt{PoissonBox}/\texttt{Tune} 中采用导数支集互不相交的有限光滑函数与有限多重次数盒实现同一结论，详见附录~\ref{app:lean}。）
+
+\section{将配对常数压到 4 以下}\label{sec:pair-below-four}
+
+本节在不改变 $\E W^2=O(1)$ 的前提下，仅要求总支撑参数 $\sigma\le 0.0000005$，证明
+\begin{equation}\label{eq:chen-conclusion}
+ \limsup_{X\to\infty}\E W R_i(R_i-1)\le 3.999\,\xi_i^2 D_{i,2}\qquad(0\le i\le K).
+\end{equation}
+思路借鉴 Merikoski~\cite[Section 3]{Mer} 的 Chen 型素数对上界，但三素因子余项改用短的二维光滑上界直接控制，完全不需要切换定理或殆素数分布假设。
+
+\subsection*{参数与三和分解}
+
+取
+\[
+ x=0.1,\quad \delta=0.499999,\quad y=\frac{\delta}{3+x}=0.16129,\quad z=y(1+x)=0.177419,
+\]
+并设 $D=X^\delta$、$Y=X^y$、$Z=X^z$。记 $P(v)=\prod_{p\le v}p$ 与 $j(n)=\#\{Y<p\le Z:p\mid n\}$。对所有整数 $n>X$ 均有逐点不等式
+\[
+ \one_{\PP}(n)\le \one_{(n,P(Y))=1}\left(1-\frac{j(n)}{2}+\frac{1}{2}\binom{j(n)}{3}\right),
+\]
+因为对素数括号内等于 $1$，而对一切非负整数 $j$ 均有 $1-j/2+\frac12\binom{j}{3}\ge0$。记 $\sum'$ 对 $B_i$ 中互异有序对 $(a,b)$ 求和，定义
+\[
+ (S_1,S_2,S_3)=\sum'\E\!\left[U_{ab}\one_{\PP}(m+a)\one_{\{(m+b,P(Y))=1\}}\left(1,\,j(m+b),\,\binom{j(m+b)}{3}\right)\right],
+\]
+并令 $M_i=\xi_i^2 D_{i,2}$，则待求二阶阶乘矩至多为 $S_1-\frac12 S_2+\frac12 S_3$。
+
+\subsection*{带短初筛的非负筛序列}
+
+在固定权重之后取足够大的常数 $C>2$，令 $w=L^C$，$V(w)=\prod_{p\le w}(1-1/p)$。对仅含 $p>w$ 的无平方因子 $d$ 定义
+\[
+ A_d=\sum'\E U_{ab}\one_{\PP}(m+a)\one_{(m+b,P(w))=1}\one_{d\mid m+b}.
+\]
+用阶数为 $J=2\lfloor(\log L)^2\rfloor$ 与 $J+1$ 的两条 Bonferroni 容斥和从上下夹住小素数指示 $\one_{(m+b,P(w))=1}$（其模数均为 $X^{o(1)}$）。展开普通除数和后，总最小公倍数 $Q=[d,e,q]\le X^{\delta+\sigma+o(1)}$ 且 $\delta+\sigma<1/2$，故同一 Bombieri--Vinogradov + Cauchy--Schwarz 估计给出任意负对数幂误差，随后在密度模型中补齐 $e$ 的截断尾仅付出 $L^{O(1)}2^{-J}=O_A(L^{-A})$。对于 $p\mid d$，由于 $p>w>HL$，强制 $m+b\equiv0\pmod p$ 与普通除数互不相容，剔除 $(q,d)>1$ 仅失 $O(L^{O(1)}/w)$；选大 $C$ 吸收后即得
+\begin{align}
+ A_1&=L V(w)(M_i+o(1)),\label{eq:chen-density}\\
+ \sum_{\substack{d\le D,\ d\text{ 无平方因子}\\(d,P(w))=1}}2^{\omega(d)}\left|A_d-\frac{A_1}{\varphi(d)}\right|&\ll L^{-10}.\label{eq:chen-errors}
+\end{align}
+（在 $d=1$ 处沿用引理~\ref{lem:mixed} 的 Fourier 反演与局部因子分解，提取 $V(w)$ 后即得~\eqref{eq:chen-density}。）
+
+\subsection*{一维线性筛}
+
+对局部密度 $g(\ell)=1/(\ell-1)$（$w<\ell\le Y$，其余素数为 $0$）应用经典一维线性筛（\cite[Chapters 11--12]{FI}，亦见~\cite[Lemma 14]{Mer}）。由 Mertens 公式有 $V(w)\prod_{w<p\le Y}(1-\frac{1}{p-1})\sim \frac{e^{-\gamma}}{yL}$。在水平 $D$ 对 $S_1$ 应用上界筛（筛参数 $s=3+x$），对 $S_2$ 按 $Y<p\le Z$ 分解并在水平 $D/p$ 应用下界筛（筛参数 $2+x-t\in[2,2+x]$，其中 $t=\log p/\log Y-1$）。利用~\eqref{eq:chen-errors} 汇总全部余项为 $o(1)$，代入线性筛标准函数 $3F(3)=2e^\gamma$、$sf(s)=2e^\gamma\log(s-1)$（$2\le s\le4$）与 $(sF(s))'=f(s-1)$，化简得
+\[
+ S_1-\tfrac12 S_2\le
+ \left\{\frac{2}{\delta}\left(1+\int_0^x\frac{\log(1+t)}{2+t}\dd t\right)
+  -\frac{1}{y}\int_0^x\frac{\log(1+x-t)}{(2+x-t)(1+t)}\dd t\right\}M_i+o(1).
+\]
+
+\subsection*{无切换的二维第三和}
+
+选取非负光滑函数 $h$，积分等于 $1$，紧支于区域
+\[
+ \Omega=\{0<t,u<0.16,\ t+u<0.233\}.
+\]
+区域面积为 $0.233^2/2-0.073^2=0.0218155>1/46$，故可取 $\int h^2<46$。令 $G(v_1,v_2)=\int_{t\ge v_1,u\ge v_2}h(t,u)\dd t\dd u$。在 $S_3$ 的支撑上，$m+a$ 与 $m+b$ 均不含不超过 $Y$ 的素因子，而 $0.16<y$，故 $D_G(m;a,b)=1$。因此
+\[
+ S_3\le \sum_{Y<p<q<r\le Z}\sum'\E U_{ab}D_G(m;a,b)^2\one_{pqr\mid m+b}.
+\]
+由于任何支撑除数都不含 $p,q,r$，且总指数满足 $\sigma+2(0.233)+3z\le 0.9982575<1$，直接展开并用无标记混合矩与 $\sum_{Y<p\le Z}1/p=\log(1+x)+o(1)$ 即得
+\[
+ S_3\le \frac{46}{6}\log^3(1+x)\,M_i+o(1).
+\]
+
+\subsection*{纯有理数验算与锐化门槛}
+
+在 $0\le t\le x=1/10$ 上，对数交错级数给出
+\[
+ \frac{t(1-t)}{2}\le\frac{\log(1+t)}{2+t}\le\frac{t(1-0.9t)}{2},\qquad \log(1+x)<0.096,
+\]
+且 $(1-x+t)/(1+t)\ge 1-x$。由此得到纯有理数上界：
+\begin{equation}\label{eq:chen-rational}
+ \frac{2}{\delta}\left(1+\frac{x^2}{4}-\frac{3x^3}{20}\right)
+ -\frac{x^2(1-x)}{4y}+\frac{46(0.096)^3}{12}
+ =\frac{3905118634001}{976560546875}<3.998850<3.999.
+\end{equation}
+这就证明了~\eqref{eq:chen-conclusion}。将~\eqref{eq:fact} 中的 $4$ 替换为 $\kappa=3.999$，代入~\eqref{eq:criterion} 即得条件~\eqref{eq:K}，定理~\ref{thm:diff} 证毕。\hfill$\square$
+
+\appendix
+\begingroup\sloppy
+\section{Lean 4.36.0 无条件形式化与离线内核复验}\label{app:lean}
+
+本文定理~\ref{thm:chains} 与定理~\ref{thm:diff} 的完整证明已在 \textbf{Lean~4.36.0} 上完成无条件形式化，锁定依赖如下：
+\begin{itemize}
+\item Lean~4.36.0 release：\texttt{\scriptsize 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9}
+\item Mathlib 提交：\texttt{\scriptsize fc4f59e577feb1a4956671bc04ac18aaaf8cd842}
+\item Goldbach 证明仓（\texttt{\scriptsize CGandGameEngineLearner/goldbach-proofs}）提交：\texttt{\scriptsize db8f5430ed530c5e27ef5c3cd4e66cd443203cff}
+\end{itemize}
+
+\subsection*{八条顶层导出定理（零自定义包装）}
+
+以下八条定理均位于 \texttt{PrimeGapChains} 命名空间中，全部直接使用 Lean~4 / Mathlib 原生对象（0 起始的 \texttt{Nat.nth Nat.Prime}、\texttt{Real.log}、\texttt{harmonic}、\texttt{Monotone}、\texttt{StrictMono}、\texttt{Filter.atTop}、\texttt{Finset.range}）陈述：
+
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Lean 定理名 & 源文件 & 对应数学内容 \\
+\midrule
+\texttt{difference\_boxes} & \texttt{src/PrimeGapChains.lean} & 定理~\ref{thm:diff}，基础门槛（$\kappa=4$） \\
+\texttt{difference\_boxes\_index\_density} & \texttt{src/PrimeGapChains.lean} & 素数下标正下密度（$\kappa=4$） \\
+\texttt{prime\_gap\_chains} & \texttt{src/PrimeGapChains.lean} & 定理~\ref{thm:chains}（递增/递减共用显式 $D,c$） \\
+\texttt{prime\_gap\_chains\_index\_density} & \texttt{src/PrimeGapChains.lean} & 连续大素数间隙链的下标正下密度 \\
+\texttt{difference\_boxes\_sharp} & \texttt{plus/PrimeGapChainsSharp.lean} & 定理~\ref{thm:diff}，锐化门槛（$\kappa=3.999$） \\
+\texttt{difference\_boxes\_sharp\_index\_density} & \texttt{plus/PrimeGapChainsSharp.lean} & 锐化版素数下标正下密度 \\
+\texttt{four\_nodes} & \texttt{plus/PrimeGapChainsSharp.lean} & 单间隙 $4$ 节点正下密度 \\
+\texttt{twenty\_six\_nodes} & \texttt{plus/PrimeGapChainsSharp.lean} & 双间隙 $26$ 节点正下密度 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{形式化实现与纸笔稿的三处技术适配}
+
+Lean 形式化证得与第~\ref{sec:intro}~节完全一致的顶层定理，同时在三个中间步骤作了更利于机检的技术处理：
+\begin{enumerate}
+\item \textbf{调权构造（第~\ref{sec:weights}~节）：} \texttt{ChannelBudget}、\texttt{PoissonBox} 与 \texttt{Tune} 改用导数支集在 $(0,\infty)$ 上两两不相交的有限个光滑函数，配合有限多重次数截断盒，以显式泊松尾界替代引理~\ref{lem:tune} 的 Chebyshev 高维截断。
+\item \textbf{预筛总质量（第~\ref{sec:pair-below-four}~节）：} \texttt{PairCalibration}、\texttt{SelbergFloor} 与 \texttt{SelbergLimit} 直接从分布余项导出陈氏上界所需的单侧质量界，而未将双向渐近等式~\eqref{eq:chen-density} 单独形式化。
+\item \textbf{线性筛端点（第~\ref{sec:pair-below-four}~节）：} 采用与上游定量一维线性筛 \texttt{\footnotesize linearSieve\_quantitative\_bounds} 匹配的严格上端点 $w<p<Y$ 与 $Y\le p<Z$，直接完成逐点不等式与有理系数校验（$<3.9989<3.999$）；\texttt{proofPlus/CheckTypes.lean} 另行独立验证了全部 8 条签名及式~\eqref{eq:chen-rational} 的精确有理数值。
+\end{enumerate}
+
+\subsection*{上游依赖、全量审计与空环境回放}
+
+基础版（89 个本地模块、1,075 条定理声明）与加强版（147 个本地模块、1,501 条定理声明）分别从源码全新复编了 42 个与 76 个上游模块（源自 \texttt{lixiang90} 的 \texttt{AnalyticNumberTheory-Lean}，实际调用经典素数计数型 Bombieri--Vinogradov 定理 \texttt{\footnotesize bombieriVinogradov\_piAP} 及加强版所用的定量线性筛）。全量源码扫描与独立审计确认零 \texttt{sorry}、零自设公理，全部定理的传递公理并集严格等于 $\{\text{\texttt{propext}},\,\text{\texttt{Classical.choice}},\,\text{\texttt{Quot.sound}}\}$。
+
+以下两份合并导出均已在移除 \texttt{LEAN\_PATH} 的空环境中通过 \texttt{leanchecker --from-export}，返回 \texttt{Lean default kernel accepts the solution}（退出码 0）：
+\begin{itemize}
+\item \textbf{加强版（含全部 8 条目标）}：62,033 条定理记录，712,227,306 字节\\
+\texttt{\scriptsize SHA-256: f78b705d84a77b5062394cd9fb6808c27493e76117724f6887b4309dc7c14d33}
+\item \textbf{基础版（4 条基础目标）}：60,841 条定理记录，672,891,936 字节\\
+\texttt{\scriptsize SHA-256: 70b2bcbfb2a4c22ed70dfeabb2fe844c074509e4e75022548860a33fc2a761b6}
+\end{itemize}
+\endgroup
+
+\clearpage
+\begin{thebibliography}{99}
+\small
+\bibitem{BF}
+R.~Baker and T.~Freiberg,
+\href{https://doi.org/10.1093/qmath/haw003}{Limit points and long gaps between primes},
+\emph{Q. J. Math.} \textbf{67} (2016), 233--260. 亦见 \arxiv{1510.08054}。
+
+\bibitem{BFM}
+W.~D. Banks, T.~Freiberg and J.~Maynard,
+\href{https://doi.org/10.1112/plms/pdw036}{On limit points of the sequence of normalized prime gaps},
+\emph{Proc. Lond. Math. Soc.} (3) \textbf{113} (2016), 515--539.
+\href{https://ora.ox.ac.uk/objects/uuid:aa4199bb-d60f-4da4-875e-7f84b6099d32/files/mf71be4f5154aa0ae79b008e721c48f24}{牛津审后稿}，Theorem~1.3，第 3 页。
+
+\bibitem{BFMpre}
+W.~D. Banks, T.~Freiberg and J.~Maynard, On limit points of the sequence of normalized prime gaps，早期版本，\arxiv{1404.5094v2} (2014)，Theorem~1.3，第 3 页。
+
+\bibitem{BFTB}
+W.~D. Banks, T.~Freiberg and C.~L. Turnage-Butterbaugh,
+\href{https://doi.org/10.4064/aa167-3-4}{Consecutive primes in tuples},
+\emph{Acta Arith.} \textbf{167} (2015), 261--266. 亦见 \arxiv{1311.7003v3}。
+
+\bibitem{BV}
+V.~Chandee, C.~David, D.~Koukoulopoulos and E.~Smith,
+\href{https://doi.org/10.1093/imrn/rnt120}{Group structures of elliptic curves over finite fields},
+\emph{Int. Math. Res. Not.} \textbf{2014} (2014), 5230--5248. 素数计数型 Bombieri--Vinogradov 定理见 \arxiv{1210.3880v2}，Lemma~3.4。
+
+\bibitem{DLZ}
+Y.~Ding, H.~Li and Z.~Zhang, Almost additive complements and cancellation between divisor sums of adjacent dimensions, \arxiv{2612.11137v1} (2026)。
+
+\bibitem{FMT}
+K.~Ford, J.~Maynard and T.~Tao, Chains of large gaps between primes, 载于 \emph{Irregularities in the Distribution of Prime Numbers}, Springer, 2018, 1--21. 亦见 \arxiv{1511.04468}。
+
+\bibitem{FI}
+J.~Friedlander and H.~Iwaniec, \emph{Opera de cribro}, American Mathematical Society Colloquium Publications \textbf{57}, AMS, Providence, RI, 2010。
+
+\bibitem{Maynard}
+J.~Maynard, \href{https://doi.org/10.1112/S0010437X16007296}{Dense clusters of primes in subsets},
+\emph{Compos. Math.} \textbf{152} (2016), 1517--1554. 亦见 \arxiv{1405.2593v2}。
+
+\bibitem{Mer}
+J.~Merikoski, \href{https://doi.org/10.1112/jlms.12314}{Limit points of normalized prime gaps},
+\emph{J. Lond. Math. Soc.} (2) \textbf{102} (2020), 99--124. 亦见 \arxiv{1811.03008v3}，特别是线性筛 Lemma~14。
+
+\bibitem{OAI}
+OpenAI, \href{https://github.com/openai/math/blob/main/preprints/Positive-lower-density-of-large-prime-gaps-September-25-2026/main.pdf}{Positive lower density of large prime gaps}, 预印本，2026 年 9 月 25 日。
+\end{thebibliography}
+
+\end{document}

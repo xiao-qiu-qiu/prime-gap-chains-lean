@@ -1,0 +1,18 @@
+# Build & LaTeX scratch artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Python & Lean build caches
+__pycache__/
+*.pyc
+.lake/
+*.olean
+*.ilean
+*.trace
+*.jsonl
+*.zip

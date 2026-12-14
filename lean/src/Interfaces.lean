@@ -1,0 +1,14 @@
+import AnalyticNumberTheory.PrimeDistribution.BombieriVinogradovByZeroDensity
+import AnalyticNumberTheory.SieveMethods.LinearSieve
+import AnalyticNumberTheory.SieveMethods.LinearSieveQuantitative
+
+open AnalyticNumberTheory.PrimeDistribution AnalyticNumberTheory.SieveMethods
+
+#check bombieriVinogradov_piAP
+#check bombieriVinogradov_maximal_pi_by_zero_density
+#check linearSieve_sifted_bounds
+#check linearSieve_quantitative_bounds
+#print axioms bombieriVinogradov_piAP
+#print axioms bombieriVinogradov_maximal_pi_by_zero_density
+#print axioms linearSieve_sifted_bounds
+#print axioms linearSieve_quantitative_bounds

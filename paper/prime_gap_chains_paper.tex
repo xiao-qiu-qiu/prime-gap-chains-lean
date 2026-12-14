@@ -1,0 +1,1300 @@
+% Standalone research manuscript. No external figures, bibliography or shell calls.
+% For cross-references, run pdflatex -no-shell-escape three times.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=28mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage{xcolor}
+\definecolor{navy}{RGB}{24,62,93}
+\usepackage[colorlinks=true,linkcolor=navy,citecolor=navy,urlcolor=navy,
+  pdftitle={Chains of large prime gaps with positive lower density},
+  pdfsubject={Consecutive normalized prime gaps and signed sieve weights}]{hyperref}
+\urlstyle{same}
+\setlength{\emergencystretch}{2em}
+\allowdisplaybreaks[2]
+\numberwithin{equation}{section}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\li}{\operatorname{li}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\SSS}{\mathfrak S}
+\newcommand{\LL}{\mathcal L}
+\newcommand{\CC}{\mathcal C}
+\newcommand{\VV}{\mathcal V}
+\newcommand{\cI}{\mathcal I}
+\newcommand{\abs}[1]{\lvert#1\rvert}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\begin{document}
+\begin{center}
+{\small\scshape\color{navy} Research manuscript \quad / \quad Unconditional Lean 4.36.0 Formalization \quad / \quad 14 December 2026}\\[14pt]
+{\LARGE\bfseries Chains of large prime gaps\\[4pt] with positive lower density}
+\end{center}
+
+\begin{abstract}
+For every fixed positive integer $k$ and fixed $C>0$, a positive
+proportion of primes begin a run of $k$ consecutive gaps, each larger
+than $C$ times the logarithm of the prime at its left endpoint.
+We may also require each gap to exceed its predecessor by any prescribed
+fixed factor, or impose the reverse inequalities. More generally, from
+a sufficiently long nondecreasing list of real numbers, allowing
+repeated values, we form all vectors of successive differences along
+subsequences of length $k+1$. For every fixed tolerance, a positive proportion of vectors of
+$k$ consecutive normalized prime gaps lie within that tolerance of
+this finite set. The proof uses signed divisor sums to suppress
+primes between short intervals and to adjust the weighted mean count
+in each interval. A second factorial moment bound requires only one
+prime in an arithmetic progression at a time. A linear sieve estimate
+reduces the pair coefficient below four.
+\end{abstract}
+
+\smallskip
+\noindent\textbf{Verification status and attribution.}
+All main results of this paper---Theorems~\ref{thm:chains} and~\ref{thm:diff} together with their prime-index density corollaries, the four-node single-gap case, the twenty-six-node double-gap case, and the shorter $\kappa=4$ edition---have been unconditionally formalized in \textbf{Lean~4.36.0} (eight top-level exported theorems, 147 local proof modules, 1,501 local theorem declarations, zero \texttt{sorry}, zero custom axioms; transitive axioms strictly \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}). The exported 62,033-theorem proof closure passes standalone \texttt{leanchecker --from-export} replay in an empty environment (Appendix~\ref{app:lean}). Because the analytic input uses the classical Bombieri--Vinogradov theorem (which relies on Siegel's theorem), the lower-density constants $c,\delta>0$ and the largeness thresholds for $X,N$ are ineffective; the upper bound $D=4(C+1)(4(A+1))^{8k^2}+2$ in Theorem~\ref{thm:chains} is explicit.
+
+\smallskip
+\noindent
+This work was conducted through human--AI collaboration. The core mathematical proof, refinement, and Lean~4 formalization were developed \emph{primarily by AI systems} (GPT-6.3-Astra via Dots and Codex), reusing community Mathlib and analytic number theory modules (notably \texttt{lixiang90}'s \texttt{AnalyticNumberTheory-Lean} as ported in the locked Goldbach proof repository). Gemini~4~Neon (Antigravity) assisted with independent top-level statement and axiom auditing, offline verification packaging, manuscript editing, and the Chinese edition. The human author directed problem selection, workflow orchestration, independent verification, and academic integrity review, and assumes responsibility for the published results. External mathematical peer review remains open and welcome.
+
+
+\section{Results and comparison}\label{sec:intro}
+
+Let $p_n$ be the $n$th prime, put $d_n=p_{n+1}-p_n$, and write
+\[
+  \mathbf g_n^{(k)}
+   =\left(\frac{d_n}{\log p_n},\ldots,
+                \frac{d_{n+k-1}}{\log p_{n+k-1}}\right).
+\]
+All logarithms are natural. We count each starting index once.
+
+\begin{theorem}[Large gaps in succession]\label{thm:chains}
+Fix an integer $k\ge1$ and real numbers $C>0$ and $A>1$. There are constants
+$c>0$ and $D>C$ depending only on these parameters such that for every
+sufficiently large real $X$, at least $cX/\log X$ indices $n$ satisfy
+\begin{equation}\label{eq:chains}
+ \begin{gathered}
+ X<p_n<\cdots<p_{n+k}\le 2X,\qquad
+ C<d_{n+j}/\log p_{n+j}<D\quad (0\le j<k),\\
+ d_{n+j+1}>A d_{n+j}\quad(0\le j<k-1).
+ \end{gathered}
+\end{equation}
+The same conclusion holds separately with
+$d_{n+j}>A d_{n+j+1}$ for $0\le j<k-1$. One may take
+$D\le (C+1)(4A+4)^{O(k^2)}$ with an absolute implied constant.
+\end{theorem}
+
+In particular, either system of gap inequalities holds on a set
+of positive lower asymptotic density in the indices: take $X=p_N/2$
+and use the prime number theorem. Since $p_n/n\sim\log p_n$ and
+\[
+    \frac{p_{n+1}}{n+1}>\frac{p_n}{n}
+       \quad\Longleftrightarrow\quad d_n>\frac{p_n}{n},
+\]
+the choice $C=2$ gives $k$ successive increases of $p_n/n$ on a set
+of starting indices of positive lower density, for every fixed $k$.
+
+For a nondecreasing list $\boldsymbol\beta=(\beta_1,\ldots,\beta_K)$
+of real numbers, with repetitions allowed, define
+\[
+ \mathcal D_k(\boldsymbol\beta)=
+ \big\{(\beta_{i_1}-\beta_{i_0},\ldots,\beta_{i_k}-\beta_{i_{k-1}}):
+                         1\le i_0<\cdots<i_k\le K\big\}.
+\]
+For a finite nonempty set $F\subset\R^k$ let
+$\operatorname{dist}_\infty(x,F)=\min_{y\in F}\norm{x-y}_\infty$.
+Set $H_j=\sum_{i=1}^j1/i$ and $H_0=0$.
+
+\begin{theorem}[Finite difference sets]\label{thm:diff}
+Let $k\ge1$ be an integer and let $K$ be an integer satisfying
+\begin{equation}\label{eq:K}
+ \begin{cases}
+    K\ge4,& k=1,\\
+    K>7.998 k^2-2k H_{k-1}-2,& k\ge2 .
+ \end{cases}
+\end{equation}
+For every list $\boldsymbol\beta$ as above and every fixed $\eps>0$,
+\begin{equation}\label{eq:union}
+ \#\left\{n:\ \begin{array}{l}
+    X<p_n<\cdots<p_{n+k}\le 2X,\\
+    \operatorname{dist}_\infty(\mathbf g_n^{(k)},
+                  \mathcal D_k(\boldsymbol\beta))<\eps
+ \end{array}\right\}
+ \gg_{k,\boldsymbol\beta,\eps}\frac{X}{\log X}
+\end{equation}
+for all sufficiently large real $X$.
+\end{theorem}
+
+Thus $K=4$ works for one gap and $K=26$ for two. A shorter
+argument, omitting Section~\ref{sec:pair-below-four}, gives the
+same conclusion for $K\ge5$ if $k=1$ and
+$K>8k^2-2kH_{k-1}-2$ if $k\ge2$.
+
+The count is for the \emph{union} of finitely many open boxes.
+Different indices may use different subsequences of the list. We do
+not obtain a positive lower density for a prescribed box, or a bound
+uniform as $\eps\downarrow0$. Choosing $\eps\downarrow0$ and $X$
+successively large, and passing to a subsequence with a fixed choice
+of nodes, proves that at least one member of
+$\mathcal D_k(\boldsymbol\beta)$ is a limit point of the vectors
+$\mathbf g_n^{(k)}$.
+
+\begin{proof}[Deduction of Theorem~\ref{thm:chains} from Theorem~\ref{thm:diff}]
+Take $K=8k^2+1$, $r=4(A+1)$, $T=4(C+1)$, and use
+$\beta_i=T(r^{i-1}-1)$ with $\eps=1$. All differences of distinct
+nodes lie between $T(r-1)$ and $Tr^{K-1}$. For any three selected
+indices $i<j<l$, put $U=Tr^{j-1}$. The first difference is at most
+$U$, and the second is at least $(r-1)U$. Thus the ratio of the
+corresponding normalized gaps is greater than
+\[
+                 \frac{(r-1)U-1}{U+1}>2A.
+\]
+Replacing $\beta_i$ by $\beta_K-\beta_{K+1-i}$ gives the same
+lower bound for the reciprocal ratio. As the logarithms of primes in
+$(X,2X]$ differ by a factor less than two, the desired inequalities
+hold for the gaps themselves. We may take $D=Tr^{K-1}+2$.
+\end{proof}
+
+\subsection*{Context}
+OpenAI~\cite[Theorem 1.1]{OAI} treats the positive lower density
+of a single gap exceeding any fixed multiple of its logarithmic scale.
+Ding, Li and Zhang~\cite[Theorem 1.4]{DLZ} treat such gaps on both
+sides of a prime in a dyadic interval. We consider an arbitrary fixed
+number of successive large gaps, with additional control of their
+relative sizes. The maximum of the minimum gap in a chain, studied
+for instance by Ford, Maynard and Tao~\cite[Theorem 1]{FMT}, concerns
+a larger scale but does not count a positive proportion of starting
+indices. Banks, Freiberg and Turnage-Butterbaugh~\cite[Corollary 1]{BFTB}
+give infinitely many increasing and decreasing runs using bounded
+shifts. Maynard~\cite[Theorem 3.3]{Maynard} obtains positive
+proportions for runs of small total diameter, even in a fixed reduced
+residue class.
+
+For $k\ge2$, Theorem 1.3 of Banks, Freiberg and Maynard~\cite{BFM}
+concerns a limit point in the finite difference set. The authors'
+manuscript at Oxford uses $8k^2+16k$ nodes, whereas the earlier
+arXiv version~\cite{BFMpre} states $8k^2+8k$. Baker and
+Freiberg~\cite[Theorem 6.4]{BF} allow other normalizations, with
+$8k^2+16k$ nodes. Our count uses the logarithmic normalization,
+a smaller number of nodes than these statements and a fixed tolerance
+in every sufficiently large dyadic interval. For $k=1$ the limit-point
+result of Merikoski~\cite[Theorem 1]{Mer} already uses four nodes;
+our four-node assertion concerns the frequency of occurrence.
+
+\subsection*{Method}
+We put short disjoint intervals around perturbed nodes. A nonnegative
+weight built from signed divisor sums makes the intervening
+region nearly empty and separately adjusts the first moments on the short intervals. To bound the
+number of pairs in a short interval, we first evaluate the weight
+on the event that both shifts are prime. Only then do we replace
+one of the two prime indicators by a sieve majorant. The analytic
+input for the remaining prime is the classical Bombieri--Vinogradov
+theorem. The adjacent-dimension cancellation follows the approach of
+\cite[Sections 3--5]{OAI}; we give the estimates we need, including
+the simultaneous use of positive and alternating signs, without
+assuming any result from either 2026 preprint.
+
+The combinatorial step is to count runs of successive primes in
+different intervals, not merely occupied intervals. A repeated
+occupation near one end breaks a shorter run than a repeated
+occupation in the middle. We exploit this by choosing unequal
+weighted means.
+
+\section{From weighted counts to consecutive primes}\label{sec:reduction}
+
+Until the last step take $X$ integral, let $L=\log X$, and let $\E$
+denote the average over integers $X<m\le2X$. Write $\PP$ for the
+primes. Let $B_0,\ldots,B_K$ be disjoint sets of integer shifts in
+$[0,HL]$, where $H$ is fixed. Each set is a union of a bounded number
+of integer intervals, and
+\[
+  |B_i|/L\longrightarrow \xi_i>0,\qquad
+  R_i=R_i(m)=\sum_{a\in B_i}\one_{\PP}(m+a).
+\]
+All data, including $K$, are fixed as $X\to\infty$, except for the
+sets of shifts themselves.
+
+\begin{proposition}[Weighted counts]\label{prop:counts}
+Choose arbitrary $\Lambda_0,\ldots,\Lambda_K\ge0$ and $\eta>0$.
+There are weights $W=W_X(m)\ge0$ with
+\begin{equation}\label{eq:mass}
+       \E W\longrightarrow1,\qquad \E W^2=O(1),
+\end{equation}
+such that, for every $0\le i\le K$,
+\begin{align}
+ \limsup_{X\to\infty}\big|\E W R_i-\Lambda_i\big|&\le\eta,
+     \label{eq:mean}\\
+ \limsup_{X\to\infty}\E W R_i(R_i-1)&\le \kappa\Lambda_i^2+\eta,
+     \label{eq:fact}
+\end{align}
+where one may take $\kappa=3.999$. The bound in \eqref{eq:mass} may depend on all the fixed data and
+on $\eta$.
+\end{proposition}
+
+Sections~\ref{sec:mixed}--\ref{sec:weights} first prove this with
+$\kappa=4$. Section~\ref{sec:pair-below-four} gives the improvement
+to $3.999$. We first deduce the finite difference theorem, keeping
+the coefficient $\kappa$ explicit.
+
+\subsection{A deterministic inequality}
+
+Suppose the shifts in $B_1,\ldots,B_K$ are ordered from left to right,
+with each set preceding the next. Put $J=\bigcup_{i=1}^K B_i$ and
+$R=\sum_{i=1}^K R_i$. List in increasing order the primes $m+a$
+with $a\in J$, and record their interval indices. The resulting
+nondecreasing word has length $R$. Let $\mathcal E$ be the event
+that some $k+1$ consecutive entries have pairwise distinct indices.
+This is for the list restricted to $J$, not yet for all primes.
+
+If $k=1$, put $Y=\sum_{i=1}^K\one_{\{R_i>0\}}$. If $k\ge2$, put
+\begin{equation}\label{eq:score}
+ \begin{aligned}
+ h_i&=\min(k,i,K+1-i),\\
+ Y&=\one_{\{R_1>0\}}+\one_{\{R_K>0\}}
+    +\sum_{i=2}^{K-1}\left(R_i-h_i\binom{R_i}{2}\right).
+ \end{aligned}
+\end{equation}
+
+\begin{lemma}\label{lem:word}
+For $K\ge k+1$ one has
+\[
+                       Y\le k+R\one_{\mathcal E}.
+\]
+\end{lemma}
+
+\begin{proof}
+Always $Y\le R$, so suppose that $\mathcal E$ fails. For $k=1$
+there is at most one occupied interval. For $k\ge2$, in the first
+interval retain only the last entry, if any, and in the last interval
+only the first entry, if any. The shortened word is a contiguous
+part of the original one. Cut it at every edge whose two entries
+are equal. Each resulting block is strictly increasing and has at
+most $k$ entries.
+
+At a cut labelled $i\le K/2$, charge the length of the block just to
+its left to that cut. This length is at most $\min(k,i)=h_i$.
+At a cut labelled $i>K/2$, charge the block just to its right, of
+length at most $\min(k,K+1-i)=h_i$. Since the cut labels are
+nondecreasing, no block is charged twice, and at most one block
+remains uncharged. No cut has label $1$ or $K$, and the number
+with label $i$ is at most $\binom{R_i}{2}$. This bounds the length
+of the shortened word by $k+\sum_{i=2}^{K-1} h_i\binom{R_i}{2}$,
+including the empty-word case. Rearranging proves the claim.
+\end{proof}
+
+\subsection{Choice of the means}
+
+Apply Proposition~\ref{prop:counts} with $\Lambda_0=0$.
+For any other interval with $\Lambda_i>0$, Cauchy--Schwarz gives
+\[
+  \liminf_{X\to\infty}\E W\one_{\{R_i>0\}}
+    \ge \frac{(\Lambda_i-\eta)_+^2}
+               {\Lambda_i+\kappa\Lambda_i^2+2\eta}.
+\]
+By taking $\Lambda_i$ large but fixed, then taking $\eta$ small,
+this lower bound can be made arbitrarily close to $1/\kappa$.
+Use this choice at every interval if $k=1$, and only at the
+first and last intervals if $k\ge2$. On each interior interval
+in the latter case take $\Lambda_i=1/(\kappa h_i)$. Its contribution
+to $\liminf\E WY$ is bounded below, up to an error $O_k(\eta)$, by
+\[
+     \Lambda_i-\frac{\kappa h_i}2\Lambda_i^2
+                      =\frac{1}{2\kappa h_i}.
+\]
+Thus the following strict inequalities suffice to make
+$\liminf\E WY>k$:
+\begin{equation}\label{eq:criterion}
+ \frac K\kappa>1\quad(k=1),\qquad
+ \frac{2}{\kappa}+
+          \frac{1}{2\kappa}\sum_{i=2}^{K-1}\frac1{h_i}>k\quad(k\ge2).
+\end{equation}
+For $k\ge2$ and $K\ge2k-1$ the left side is
+\[
+ \frac{1}{2\kappa}
+  \left(4+2(H_{k-1}-1)+\frac{K-2k+2}{k}\right)
+        =\frac{K+2k H_{k-1}+2}{2\kappa k}.
+\]
+For $\kappa=3.999$, \eqref{eq:K} implies $K\ge2k-1$ and
+\eqref{eq:criterion}. For $\kappa=4$, the same calculation gives
+the weaker thresholds stated after Theorem~\ref{thm:diff}.
+
+Fix the means so that some positive margin $2\delta$ over $k$
+remains in these lower bounds for all sufficiently small $\eta$.
+For $\eta\le1$, \eqref{eq:mean}--\eqref{eq:fact} and
+$R^2\le K\sum_{i=1}^K R_i^2$ give $\limsup\E W R^2\le M$ for
+a finite $M>0$ independent of $\eta$. Now choose and fix $\eta$
+sufficiently small that $\sqrt{M\eta}<\delta$. Lemma~\ref{lem:word}
+and \eqref{eq:mass} show that $\liminf\E W R\one_{\mathcal E}\ge2\delta$.
+Since $\limsup\E W\one_{\{R_0>0\}}\le\eta$, Cauchy--Schwarz yields
+\[
+   \liminf\E W R\one_{\mathcal E\cap\{R_0=0\}}\ge\delta.
+\]
+A second application gives
+$\liminf\E W\one_{\mathcal E\cap\{R_0=0\}}\ge\delta^2/M$.
+Finally \eqref{eq:mass} and Cauchy--Schwarz remove $W$: there
+are $\gg X$ integers $m$ for which $\mathcal E$ holds and $R_0=0$.
+This last step needs only boundedness for the fixed choice of $\eta$.
+
+\subsection{Placement of the intervals}
+
+\begin{proof}[Proof of Theorem~\ref{thm:diff} assuming Proposition~\ref{prop:counts}]
+Translate all nodes so that $\beta_1=0$. Put
+$\beta'_i=\beta_i+i\eps/(8K)$ and choose $0<\omega<\eps/(16K)$.
+Take $B_i=\Z\cap[\beta'_iL,(\beta'_i+\omega)L)$ for $1\le i\le K$
+and let $B_0$ be all remaining integer shifts in the interval
+from the start of the first interval to the end of the last.
+These sets meet the hypotheses of the proposition, including
+$\xi_0>0$, even if some original nodes coincide.
+
+In the preceding count discard the last $O_H(L)$ possible starts,
+so that all detected primes lie in $(X,2X]$. When $R_0=0$, the
+$k+1$ entries witnessing $\mathcal E$ correspond to consecutive
+primes in the full sequence: no intervening shift was omitted.
+After division by $L$, the gaps differ from the corresponding
+differences of the original nodes by at most $\eps/8+\omega$.
+Replacing $L$ in each denominator by the logarithm of the prime
+at the left endpoint costs $O_H(1/L)$. Thus the selected chain
+satisfies the strict tolerance in \eqref{eq:union}.
+
+Choose one such chain per start. A fixed first prime $p_n$ can
+arise from at most $|J|=O(L)$ starts, since $p_n-m\in J$.
+Dividing by this multiplicity gives \eqref{eq:union}. For real $X$
+apply the result with $\lfloor X\rfloor$: the counted primes are
+integers in $(X,2X]$, and the tolerance uses their own logarithms.
+\end{proof}
+
+\section{Divisor sums with at most one prime condition}\label{sec:mixed}
+
+We prove the analytic estimates needed for Proposition~\ref{prop:counts}.
+In particular we keep the errors additive, including for tuples
+whose singular series vanishes. Implied constants may depend on
+fixed functions, the number of variables and $H$.
+
+\subsection{The mixed moment}
+
+Let $\Gamma$ be a finite set of $M$ coordinates partitioned into
+groups $\Gamma_r$. Assign to each coordinate $\gamma$ an integer
+shift $b_\gamma\in[0,HL]$. The nonempty fibres of the map
+$\gamma\mapsto b_\gamma$ are $\Gamma(1),\ldots,\Gamma(t)$; thus $t$ counts
+distinct shifts, not coordinates. On each group use a real function
+$F_r$ on $[0,\infty)^{\Gamma_r}$ admitting a smooth compactly supported
+extension to $\R^{\Gamma_r}$. On the nonnegative orthant we require
+$F_r(v)=0$ if $\sum_{\gamma\in\Gamma_r}v_\gamma>\rho_r$. Write $\mu$
+for the M\"obius function and set
+\[
+ D_{F_r}(m)=
+  \sum_{\substack{d_\gamma\mid m+b_\gamma\\\gamma\in\Gamma_r}}
+       \left(\prod_{\gamma\in\Gamma_r}\mu(d_\gamma)\right)
+       F_r\left((\log d_\gamma/L)_{\gamma\in\Gamma_r}\right).
+\]
+An empty group contributes a scalar and has $\rho_r=0$.
+Use either $P_0(m)=1$ or $P_1(m)=L\one_{\PP}(m+a)$, where
+$a\in[0,HL]\cap\Z$ is different from every $b_\gamma$.
+We call $a$ the marked shift when $P_1$ is used.
+Let $\HH$ denote the set of all distinct shifts, including the
+marked shift if present, and put
+\[
+ \SSS(\HH)=\prod_p\left(1-\frac{\nu_p(\HH)}p\right)
+                     (1-1/p)^{-|\HH|},\qquad
+ \nu_p(\HH)=|\HH\bmod p|.
+\]
+
+\begin{lemma}\label{lem:mixed}
+Fix $\delta\in\{0,1\}$, the groups, the functions, and the pattern
+of equalities between shifts. Suppose
+$\sigma=\sum_r\rho_r<1$ if $\delta=0$ and $\sigma<1/2$ if $\delta=1$.
+Then uniformly in the shifts,
+\begin{equation}\label{eq:mixed}
+   \E P_\delta(m)\prod_r D_{F_r}(m)
+    =L^{-t}\big(\SSS(\HH)\,\CC+o(1)\big)
+\end{equation}
+for a finite constant $\CC$ depending only on the functions and the
+pattern. If each fibre has size one or two, set
+$f_r=(-1)^{|\Gamma_r|}(\prod_{\gamma\in\Gamma_r}\partial_\gamma)F_r$.
+Then
+\begin{equation}\label{eq:fibre}
+ \CC=\int\prod_r f_r((y_\gamma)_{\gamma\in\Gamma_r})
+                     \prod_{i:\,|\Gamma(i)|=2}\dd s_i,\qquad
+ y_\gamma=
+  \begin{cases}
+      0,&\gamma\in \Gamma(i),\ |\Gamma(i)|=1,\\
+      s_i,&\gamma\in \Gamma(i),\ |\Gamma(i)|=2 .
+  \end{cases}
+\end{equation}
+All the variables $s_i$ range over $[0,\infty)$.
+\end{lemma}
+
+\begin{proof}
+We give the details in three steps.
+
+\smallskip\noindent
+\textit{Arithmetic progressions.}
+After expanding the divisor sums, consider only tuples $\mathbf d$
+of squarefree integers. Write $q=\lcm_{\gamma\in\Gamma} d_\gamma$,
+using $q=1$ for the empty tuple. On the support we have
+$q\le\prod_\gamma d_\gamma\le X^\sigma$. Call $\mathbf d$ compatible
+if, for each $p\mid q$, all shifts $b_\gamma$ for which $p\mid d_\gamma$
+are congruent modulo $p$, and their common residue is different
+from $a\bmod p$ if $\delta=1$. Incompatible tuples have zero
+contribution, since $p<X<m+a$ in the marked case. For a compatible
+tuple the integer $m$ is restricted to a single residue modulo $q$.
+Put
+\[
+ \rho_\delta(\mathbf d)=\one_{\{\mathbf d\ \mathrm{compatible}\}}
+                         \prod_{p\mid q}\frac1{p-\delta},\qquad
+ b_X=\frac{L}{X}\big(\li(2X)-\li(X)\big)=1+O(1/L).
+\]
+For every fixed $A>0$ the left hand side of \eqref{eq:mixed} equals
+\begin{equation}\label{eq:density}
+ b_X^\delta\sum_{\mathbf d}\rho_\delta(\mathbf d)
+     \prod_\gamma\mu(d_\gamma)
+     \prod_r F_r\left((\log d_\gamma/L)_{\gamma\in\Gamma_r}\right)
+           +O_A(L^{-A}).
+\end{equation}
+
+Indeed, for a given squarefree $q$ there are at most
+$B^{\omega(q)}$ tuples, where $B=2^M$ and $\omega(q)$ counts
+distinct prime factors: assign each prime to a nonempty subset
+of coordinates. We use repeatedly that for any fixed $b\ge1$,
+\begin{equation}\label{eq:divisor}
+   \sum_{\substack{q\le X\\q\ {\rm squarefree}}}\frac{b^{\omega(q)}}q
+      \le\prod_{p\le X}(1+b/p)\ll_b L^{O_b(1)} .
+\end{equation}
+For $\delta=0$ the counting error is at most one per tuple before
+division by $X$, so the total is $O(X^{\sigma-1}L^{O_M(1)})$.
+
+For $\delta=1$ let $\Delta(q)$ be the maximum over reduced residues
+$b\bmod q$ and integer $0\le a\le HL$ of
+\[
+ \left|\pi(2X+a;q,b)-\pi(X+a;q,b)
+       -\frac{\li(2X)-\li(X)}{\varphi(q)}\right|,
+\]
+where $\pi(x;q,b)$ counts primes up to $x$ in the indicated class.
+The classical Bombieri--Vinogradov theorem, in the prime-counting
+form of \cite[Lemma 3.4]{BV}, gives
+$\sum_{q\le X^\sigma}\Delta(q)\ll_{A'} XL^{-A'}$ for every fixed
+$A'>0$. Indeed, the level there is
+$X^{1/2}/(\log X)^{B(A')}$ up to fixed factors, and shifting the
+two endpoints costs at most $O_H(L)$ per modulus. On the other hand,
+$\Delta(q)\ll X(1+2^{\omega(q)})/q$ by counting integers. With sums
+restricted to squarefree $q\le X^\sigma$, Cauchy--Schwarz and
+\eqref{eq:divisor} give
+\[
+ \sum_q B^{\omega(q)}\Delta(q)
+ \le\left(\sum_q\Delta(q)\right)^{1/2}
+        \left(\sum_q B^{2\omega(q)}\Delta(q)\right)^{1/2}
+ \ll X L^{-A'/2+O_M(1)}.
+\]
+Choose $A'$ sufficiently large and multiply by $L/X$. This proves
+\eqref{eq:density}, since $m+a$ runs through a reduced residue
+class for every compatible tuple.
+
+\smallskip\noindent
+\textit{Evaluation of the Euler product.}
+Fourier inversion applied to smooth compactly supported extensions
+of $e^{\sum v_\gamma} F_r(v)$ gives a Schwartz function $\Phi$ with
+\[
+     \prod_r F_r(v_{\Gamma_r})=
+        \int_{\R^M}\Phi(\mathbf u)
+         \exp\left(-\sum_{\gamma\in\Gamma} w_\gamma v_\gamma\right)
+                                \dd\mathbf u,\qquad
+                         w_\gamma=1+\mathrm i u_\gamma .
+\]
+Set $z_\gamma=w_\gamma/L$, $z_S=\sum_{\gamma\in S}z_\gamma$.
+The main sum of \eqref{eq:density} can be extended to all squarefree
+tuples before inversion because of the supports. After inversion
+its absolutely summed integrand is bounded by $|\Phi(\mathbf u)|$
+times
+\[
+ \prod_p(1+O_M(p^{-1-1/L}))\ll_M L^{O_M(1)},
+\]
+using $\sum_p p^{-1-1/L}\le\log\zeta(1+1/L)$. Thus we may interchange
+the sums and the integral and discard $\max_\gamma|u_\gamma|>\sqrt L$
+with error smaller than any prescribed negative power of $L$.
+If there are no coordinates, \eqref{eq:density} already gives the
+assertion by the empty product convention.
+
+For a prime $p$, call $S\subset\Gamma$ admissible at $p$ if all its
+shifts agree modulo $p$ and, in the marked case, avoid $a\bmod p$.
+The local factor and its decomposition are
+\[
+ \begin{aligned}
+ P_p(\mathbf z)&=1+\frac{1}{p-\delta}
+    \sum_{\substack{\emptyset\ne S\subset\Gamma\\
+                       S\ {\rm admissible\ at}\ p}}
+                            (-1)^{|S|}p^{-z_S},\\
+ B_p(\mathbf z)&=\prod_{i=1}^t\prod_{\emptyset\ne S\subset \Gamma(i)}
+                  (1-p^{-1-z_S})^{-(-1)^{|S|}},\qquad
+ H_p(\mathbf z)=P_p(\mathbf z)/B_p(\mathbf z).
+ \end{aligned}
+\]
+For $\Re z_\gamma\ge0$, $|H_p(\mathbf z)|\le\exp(O_M(1/p))$.
+If no two distinct shifts coincide modulo $p$, the terms of order
+$p^{-1}$ cancel and $H_p(\mathbf z)=1+O_M(p^{-2})$.
+At $\mathbf z=0$ the sum of signs over the nonempty subsets of
+each allowed residue class is $-1$, whence
+\[
+ P_p(\mathbf0)=\frac{p-\nu_p(\HH)}{p-\delta},\qquad
+ B_p(\mathbf0)=(1-1/p)^t,\qquad
+        \prod_p H_p(\mathbf0)=\SSS(\HH).
+\]
+For $p>(2H+2)L$ the product of the $H_p$ is $1+O_M(1/L)$.
+At smaller primes we have throughout the retained frequencies
+\[
+     |H_p(\mathbf z)-H_p(\mathbf0)|
+                       \ll_M L^{-1/2}(\log p)/p
+\]
+by differentiation along the segment from $\mathbf0$ to $\mathbf z$,
+as $|1-p^{-1-z_S}|\ge1/2$. Telescoping the products and using
+Mertens' bound for the sum of prime reciprocals, we obtain
+\begin{equation}\label{eq:euler}
+ \prod_p H_p(\mathbf z)=\SSS(\HH)
+       +O_M\big(L^{-1/2}(\log L)^{O_M(1)}\big),\qquad
+ 0\le\SSS(\HH)\ll_M(\log L)^{O_M(1)} .
+\end{equation}
+This argument does not divide by a possibly vanishing local density.
+
+Writing $w_S=\sum_{\gamma\in S}w_\gamma$, we have
+\[
+ \begin{aligned}
+ \prod_p B_p(\mathbf z)
+   &=\prod_{i=1}^t\prod_{\emptyset\ne S\subset \Gamma(i)}
+                          \zeta(1+z_S)^{(-1)^{|S|}}\\
+   &=L^{-t}\big(1+O_M(L^{-1/2})\big)
+        \prod_{i=1}^t\prod_{\emptyset\ne S\subset \Gamma(i)}
+                                     w_S^{(-1)^{|S|+1}}.
+ \end{aligned}
+\]
+Here $s\zeta(1+s)=1+O(|s|)$ near zero and
+$\sum_{\emptyset\ne S\subset \Gamma(i)}(-1)^{|S|}=-1$ for each fibre.
+The last product grows at most polynomially since all denominators
+have real part at least one. Integrating against $\Phi$, using
+\eqref{eq:euler} and $b_X=1+O(1/L)$, and restoring the rapidly
+decaying tail proves \eqref{eq:mixed}. The constant $\CC$ is the
+integral of this last product against $\Phi$ over $\R^M$.
+
+\smallskip\noindent
+\textit{Fibres of size at most two.}
+A singleton gives a factor $w_\gamma$, and a pair gives
+\[
+ \frac{w_\gamma w_{\gamma'}}{w_\gamma+w_{\gamma'}}
+  =\int_0^\infty w_\gamma w_{\gamma'}
+               e^{-(w_\gamma+w_{\gamma'})s_i}\dd s_i .
+\]
+A polynomial in the frequencies times $|\Phi(\mathbf u)|\prod_i
+e^{-2s_i}$, with the product over pairs, justifies Fubini. The factors
+$w_\gamma$ now correspond to one negative partial derivative in
+each coordinate. Inversion gives \eqref{eq:fibre}.
+\end{proof}
+
+\subsection{Averaging the singular series}
+
+\begin{lemma}\label{lem:singular}
+Let $s$ be fixed. For each $1\le i\le s$, let $S_i$ be a union of
+a bounded number of integer intervals in $[0,HL]$, with
+$|S_i|\asymp L$. These sets may coincide or overlap. Then
+\begin{equation}\label{eq:singular}
+ \sum_{\substack{a_i\in S_i\ (1\le i\le s)\\a_i\ {\rm distinct}}}
+     \SSS(\{a_1,\ldots,a_s\})
+          =(1+o(1))\prod_{i=1}^s|S_i|.
+\end{equation}
+\end{lemma}
+\begin{proof}
+The cases $s\le1$ are immediate. Take $y=\tfrac14\log L$ and
+$Q=\prod_{p\le y}p\le L^{1/2}$ by the prime number theorem.
+In the product truncated at $y$, keep the exponent $-s$ on
+$1-1/p$ even for tuples with repetitions. For independent uniform
+residues $a_i\bmod Q$, the expected truncated product is exactly one.
+Indeed, for each $p\mid Q$ the expected fraction of unoccupied
+residues is $(1-1/p)^s$, and CRT gives independence over the primes.
+The distribution of any $a_i$ uniform in $S_i$, reduced modulo $Q$,
+has total variation distance $O(Q/L)$ from uniform. The truncated
+product is $\ll_s(\log y)^{O_s(1)}$, and the proportion of tuples
+with a repeated integer is $O_s(1/L)$. The truncated average on
+the left of \eqref{eq:singular} is therefore $1+o(1)$ after division
+by $\prod_i|S_i|$.
+
+For distinct shifts let $\Delta=\prod_{i<j}|a_i-a_j|$, so that
+$\log\Delta=O_{H,s}(\log L)$. The absolute logarithm of the tail
+product is at most
+\[
+ O_s\left(\sum_{p>y}p^{-2}+
+              \sum_{\substack{p>y\\p\mid\Delta}}\frac1p\right)
+ \ll_{H,s} \frac1y+\frac{\log L}{y\log y}=o(1).
+\]
+The truncated product is nonnegative, so this uniform tail estimate
+proves the lemma.
+\end{proof}
+
+\section{Adjusting the prime counts}\label{sec:weights}
+
+\subsection{A product of squares}
+
+Fix $\tau>0$ with $\sigma=2(K+1)\tau<1/2$; we may take $\sigma$
+arbitrarily small. For each $0\le i\le K$ choose a finite family
+of real symmetric functions $f_{i,j}$ for $j\ge0$, taking all but
+finitely many to be zero. A zero-dimensional function is a scalar.
+For $j\ge1$ require smooth compact support in
+\[
+                 \{t\in(0,\infty)^j:\ \textstyle\sum_l t_l<\tau\}.
+\]
+Set $F_{i,0}=f_{i,0}$ and
+\[
+        F_{i,j}(v)=\int_{t_l\ge v_l\ (1\le l\le j)}
+                                      f_{i,j}(t)\dd t .
+\]
+Extend $f_{i,j}$ by zero first. Multiplying the resulting integral
+by smooth cutoffs in the negative coordinate directions gives the
+required extension of $F_{i,j}$ without changing it on the
+nonnegative orthant. The signed full derivative in
+Lemma~\ref{lem:mixed} is $f_{i,j}$.
+
+For a subset $S$ of the shifts with $|S|=j$, use its elements as
+the shifts for $D_{F_{i,j}}(m;S)$ in any order. Write
+\begin{equation}\label{eq:prod}
+ \begin{aligned}
+ Z_i&=\sum_{j\ge0}\ \sum_{\substack{S\subset B_i\\|S|=j}}
+                          D_{F_{i,j}}(m;S),&
+ \alpha_{i,j}&=\xi_i^j/j!,\\
+ w_i&=\sum_{j\ge0}\alpha_{i,j}\norm{f_{i,j}}_2^2,&
+ W&=\prod_{i=0}^K\frac{Z_i^2}{w_i}.
+ \end{aligned}
+\end{equation}
+Norms are on the nonnegative orthant with Lebesgue measure, or
+absolute value in dimension zero. We always choose $w_i>0$.
+Let $T$ integrate out the last variable on $[0,\infty)$. For
+$b=0,1,2$ write
+\begin{equation}\label{eq:delete}
+  f_{i,j}^{[b]}=\sum_{l=0}^b\binom bl T^l f_{i,j+l},\qquad
+  D_{i,b}=\frac{1}{w_i}\sum_{j\ge0}
+                       \alpha_{i,j}\norm{f_{i,j}^{[b]}}_2^2 .
+\end{equation}
+Thus $D_{i,0}=1$. For $A\subset B_i$ with $|A|=b$ let $Z_i^{(A)}$
+be obtained from $Z_i$ by replacing $B_i$ by $B_i\setminus A$ and
+using the cumulative integrals of $f_{i,j}^{[b]}$.
+
+\begin{lemma}[Deletion of prime shifts]\label{lem:delete}
+If $m+a$ is prime for every $a\in A$, then $Z_i=Z_i^{(A)}$.
+\end{lemma}
+\begin{proof}
+At any such shift the only divisor in the support is $1$,
+since $m+a>X$ and $\tau<1$. Its logarithmic coordinate is zero.
+A given remaining subset of size $j$ can be extended by $l$ deleted
+coordinates in $\binom bl$ ways. In the cumulative integral,
+setting those coordinates to zero integrates $f_{i,j+l}$ over
+them. Summing gives exactly \eqref{eq:delete}, without a factor
+depending on $j$.
+\end{proof}
+
+Take $0<\rho<1/4-\sigma/2$ and a real $G\in C_c^\infty(\R)$
+satisfying $G(0)=1$ and $G(v)=0$ for $v\ge\rho$.
+Write $c_G=\int_0^\infty |G'(t)|^2\dd t$.
+
+\begin{lemma}[Moment estimates]\label{lem:moment}
+For fixed choices as above, the weight \eqref{eq:prod} satisfies
+\eqref{eq:mass} and
+\begin{equation}\label{eq:moments}
+ \E W R_i\ \longrightarrow\ \xi_i D_{i,1},\qquad
+ \limsup_{X\to\infty}\E W R_i(R_i-1)\le c_G\,\xi_i^2D_{i,2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+All expansions involve only finitely many patterns of equalities
+of shifts. In an unmarked pattern with $t$ distinct shifts, there
+are $O(L^t)$ assignments. For one prime mark, there are $O(L^{t+1})$
+assignments but the prime indicator is $P_1/L$. Thus the additive
+errors in \eqref{eq:mixed} sum to $o(1)$ in both cases. For symmetric
+functions the subset sums can be evaluated by labelling the elements
+in each subset and dividing by the corresponding factorial. In
+particular, a common subset of size $j$ in two matching factors
+is counted once, not with two factorial denominators.
+
+Expand $\prod_i Z_i^2$. No shift occurs more than twice, since
+the $B_i$ are disjoint. If the two subsets in any region differ,
+a singleton fibre occurs. Formula~\eqref{eq:fibre} evaluates the
+corresponding derivative on a coordinate face where it vanishes.
+Thus the main term comes only from equal subsets in every pair.
+For common sizes $j_i$, \eqref{eq:fibre} gives
+$\prod_i\norm{f_{i,j_i}}_2^2$ and \eqref{eq:singular} gives the
+factor $\prod_i \xi_i^{j_i}/j_i!$ after division by $L^{\sum_i j_i}$.
+Summing proves $\E W\to1$. For $\E W^2$, a shift may occur up to
+four times. We need only finiteness of the constant in
+\eqref{eq:mixed} and the average \eqref{eq:singular}, since the
+total support parameter is at most $2\sigma<1$. This gives
+$\E W^2=O(1)$.
+
+To compute $\E W R_i$, fix the marked shift $a\in B_i$ and apply
+Lemma~\ref{lem:delete} with $A=\{a\}$ before expanding. The marked
+shift is now distinct from all other shifts. The total support
+parameter is at most $\sigma<1/2$. The same matching argument
+applies to the new derivatives since integrating out variables
+preserves vanishing on the remaining faces. On summing over $a$,
+\eqref{eq:singular} gives the extra factor $\xi_i$; the remaining
+size-$j$ subset in $B_i$ still contributes $\xi_i^j/j!$.
+The squared norms in that region are now those of
+$f_{i,j}^{[1]}$. This proves the first assertion in \eqref{eq:moments}.
+
+For an ordered pair $a,b$ of distinct shifts in $B_i$ define
+\[
+ U_{ab}=\frac{(Z_i^{(\{a,b\})})^2}{w_i}
+                          \prod_{l\ne i}\frac{Z_l^2}{w_l}.
+\]
+The pointwise bound
+\begin{equation}\label{eq:pairmajor}
+ W\one_{\PP}(m+a)\one_{\PP}(m+b)
+       \le U_{ab}\one_{\PP}(m+a)D_G(m;\{b\})^2
+\end{equation}
+is an equality when both numbers are prime, by deletion and
+$G(0)=1$; otherwise its left side is zero. In particular we do
+not assert that $W=U_{ab}$ when just $m+a$ is prime.
+The right side has one prime mark and total support parameter
+at most $\sigma+2\rho<1/2$. In \eqref{eq:fibre} the two copies
+of $b$ give $c_G$ and the functions in the $i$th region use
+$f_{i,j}^{[2]}$. The sum over the two distinct shifts contributes
+$\xi_i^2$ by \eqref{eq:singular}; there is no division by two
+in this ordered sum. This proves the other bound in
+\eqref{eq:moments}.
+\end{proof}
+
+\subsection{An approximate eigenvector across dimensions}
+
+The next construction uses one region at a time. The auxiliary
+large dimension in this lemma will be fixed \emph{before} taking
+$X\to\infty$.
+
+\begin{lemma}\label{lem:tune}
+Given $\xi>0$, $\Lambda\ge0$ and any $\tau>0$, there is a sequence
+of finite families of the kind used in \eqref{eq:prod}, with
+$\alpha_j=\xi^j/j!$, for which
+\begin{equation}\label{eq:target}
+       w\longrightarrow1,\qquad
+       \xi D_1\longrightarrow\Lambda,\qquad
+       \xi^2 D_2\longrightarrow\Lambda^2.
+\end{equation}
+Here the region index has been suppressed.
+\end{lemma}
+\begin{proof}
+For $\Lambda=\xi$ take $f_0=1$ and all other terms zero. Otherwise
+choose a sign $e\in\{-1,1\}$ and $u>0$ so that
+\[
+       1+e\sqrt{u/\xi}=\sqrt{\Lambda/\xi}.
+\]
+In particular $e=-1$, $u=\xi$ suppresses the first moment, whereas
+$e=1$ amplifies it.
+
+Fix $0<b_0<b_1<\tau$. Choose a nonnegative
+$g\in C_c^\infty((0,\infty))$ satisfying
+\begin{equation}\label{eq:g}
+     \int g^2=1,\qquad \int g=\sqrt u,\qquad
+                            \int t g(t)^2\dd t<b_0.
+\end{equation}
+To do so, take a smooth $\phi$ equal to $1/t$ on $[1,R]$, supported
+in $[1/2,2R]$ and between zero and $1/t$ on the positive axis.
+Put $g_0=\phi/\norm{\phi}_2$, $v=u/(\int g_0)^2$ and
+$g(t)=v^{-1/2}g_0(t/v)$. The last integral in \eqref{eq:g} is
+$u\int t\phi(t)^2\dd t/(\int\phi)^2\le u\log(4R)/(\log R)^2$.
+A sufficiently large fixed $R$ works.
+
+Let $\chi$ be smooth, with values in $[0,1]$, equal to one on
+$[0,b_0]$ and zero on $[b_1,\infty)$. For a large integer $d$ let
+$h=\lfloor\sqrt d\rfloor$. Write
+\[
+   Q_j(t)=d^{j/2}\prod_{l=1}^j g(dt_l),\qquad Q_0=1 .
+\]
+Use only the dimensions $d-h+1\le j\le d$, on which we set
+\[
+     f_j(t)=\frac{e^j}{\sqrt{h\alpha_j}}\,
+                      Q_j(t)\chi(t_1+\cdots+t_j).
+\]
+Each function has the required support. Under the product
+probability density $Q_j^2$, the sum $S_j=\sum_{l=1}^j t_l$
+has expectation at most $\int t g(t)^2\dd t<b_0$ and variance
+$O_g(1/d)$ for $0\le j\le d$. If the support of $g$ is contained in
+$[0,U]$, then $S_j\le b_0-2U/d$ with probability $1-O_g(1/d)$
+by Chebyshev's inequality, uniformly in these $j$.
+
+For $b\in\{0,1,2\}$ and $j,\ldots,j+b$ all in the chosen range,
+on this event all cutoffs in the integrals for $f_j^{[b]}$ are one.
+Each integrated variable contributes $\sqrt{u/d}$. Consequently
+\begin{equation}\label{eq:eigen}
+ \sqrt{h\alpha_j}f_j^{[b]}=
+ e^j Q_j\sum_{l=0}^b\binom bl e^l
+               (u/\xi)^{l/2}
+               \left(\prod_{a=1}^l\frac{j+a}{d}\right)^{1/2}.
+\end{equation}
+The sum tends uniformly to $(1+e\sqrt{u/\xi})^b$.
+Even off the event, and in the at most $2b$ boundary dimensions
+with only some terms present, the absolute value on the left of
+\eqref{eq:eigen} is at most $Q_j(1+\sqrt{u/\xi})^b$. This uses
+$g\ge0$ and $j+l\le d$ for every nonzero summand. Squaring and
+integrating, summing over $j$ and dividing by $h$ gives
+\[
+       \sum_j\alpha_j\norm{f_j^{[b]}}_2^2
+                \longrightarrow (1+e\sqrt{u/\xi})^{2b}.
+\]
+The case $b=0$ gives $w\to1$ and the other two cases prove
+\eqref{eq:target}.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:counts} with $\kappa=4$]
+For fixed $\rho>0$ the constant $c_G$ can be made as close to
+$1/\rho$ as desired from above: approximate the constant $1/\rho$
+on $(0,\rho)$ in $L^2$ by nonnegative smooth functions of integral
+one compactly supported there and take their reverse cumulative
+integrals, with a compact extension on the negative axis.
+Choose $\tau$ sufficiently small, then $\rho<1/4-\sigma/2$ and
+$G$ so that $(c_G-4)\max_i(1+\Lambda_i^2)<\eta/3$.
+With these choices fixed, apply Lemma~\ref{lem:tune} in each
+region separately. Freeze the finitely many families sufficiently
+far along their auxiliary sequences that
+\[
+       \abs{\xi_i D_{i,1}-\Lambda_i}<\eta,\qquad
+       c_G\abs{\xi_i^2D_{i,2}-\Lambda_i^2}<\eta/3
+          \qquad(0\le i\le K).
+\]
+Now let $X\to\infty$ and use Lemma~\ref{lem:moment}. This proves
+\eqref{eq:mass}--\eqref{eq:fact} with $\kappa=4$ and already
+suffices for Theorem~\ref{thm:chains}. All dimensions and all support parameters in the
+distribution estimates were fixed independently of $X$.
+\end{proof}
+
+\section{A pair constant below four}\label{sec:pair-below-four}
+
+We now complete the proof of Proposition~\ref{prop:counts}. For
+each region we prove the following improvement of the second
+bound of \eqref{eq:moments}:
+\begin{equation}\label{eq:chen-conclusion}
+ \limsup_{X\to\infty}\mathbf E W R_i(R_i-1)
+      \le 3.999\,\xi_i^2 D_{i,2}\qquad (0\le i\le K).
+\end{equation}
+We require only that the sum of the support parameters of the
+divisor sums in $W$ satisfy $\sigma\le0.0000005$; it can be taken arbitrarily
+small before the auxiliary choice of dimensions. All dimensions and
+functions are fixed as $X\to\infty$. The estimate for $\E W^2$ in Lemma~\ref{lem:moment} is unchanged.
+
+We use the idea of a Chen-type prime-pair upper bound, as in
+Merikoski~\cite[Section 3]{Mer}. Our remainder with three designated
+prime factors is treated by a short two-variable majorant, with
+no switching theorem or distribution hypothesis for almost primes.
+We justify the distribution step for the signed weights here; we
+do not invoke the weighted prime-pair theorem of that paper.
+
+\subsection*{The three sums}
+Let
+\[
+ \begin{gathered}
+ x=0.1,\quad \delta=0.499999,\qquad
+ y=\delta/(3+x)=0.16129,\quad z=y(1+x)=0.177419,\\
+ D=X^\delta,\qquad Y=X^y,\qquad Z=X^z .
+ \end{gathered}
+\]
+Throughout this section $p,q,r$ in prime sums denote primes.
+For each ordered pair of distinct $a,b\in B_i$ let $U_{ab}$ be
+the nonnegative weight defined before \eqref{eq:pairmajor}.
+Thus $U_{ab}=W$ if both
+$m+a,m+b$ are prime. Write $P(v)=\prod_{p\le v}p$ and
+$j(n)=\#\{Y<p\le Z:p\mid n\}$. Pointwise, for $n>X$,
+\[
+ 1_{\mathbb P}(n)
+ \le 1_{(n,P(Y))=1}
+        \left(1-\frac{j(n)}2+\frac12\binom{j(n)}3\right).
+\]
+Indeed the bracket equals one for primes; for all nonnegative integers
+$j$ it is nonnegative, since $\binom j3\ge j-2$ for $j\ge2$.
+Higher powers of a prime do not count twice.
+Write $\sum'$ for the indicated ordered pairs. Define
+\[
+  (S_1,S_2,S_3)=\sum'\E\left[
+    U_{ab}\one_{\PP}(m+a)\one_{\{(m+b,P(Y))=1\}}
+    \left(1,j(m+b),\binom{j(m+b)}3\right)\right].
+\] The required
+expectation is at most $S_1-S_2/2+S_3/2$.
+Put $M_i=\xi_i^2 D_{i,2}$.
+
+\subsection*{A nonnegative sequence with a short initial sieve}
+Take $w=L^C$, $L=\log X$, where $C>2$ is a sufficiently large
+fixed constant chosen \emph{after} the weights. Put
+$V(w)=\prod_{p\le w}(1-1/p)$. For squarefree $d$ supported on
+$p>w$ (including $d=1$) set
+\[
+ A_d=\sum'\mathbf E U_{ab}1_{\mathbb P}(m+a)
+        1_{(m+b,P(w))=1}1_{d\mid m+b}.
+\]
+This is a single nonnegative sieve sequence indexed by $m+b$,
+with the masses for equal values added. We claim that
+\begin{align}
+ A_1 &= L V(w)\big(M_i+o(1)\big),\label{eq:chen-density}\\
+ \sum_{\substack{d\le D,\ d\ {\rm squarefree}\\(d,P(w))=1}}
+      2^{\omega(d)}\left|A_d-\frac{A_1}{\varphi(d)}\right|
+      &\ll L^{-10}.\label{eq:chen-errors}
+\end{align}
+
+Here are details accounting for common prime divisors.
+In the nonnegative definition of $A_d$, sandwich the small-prime
+indicator by the two Bonferroni sums over $e\mid P(w)$ with
+$\omega(e)\le 2\lfloor(\log L)^2\rfloor$ and one more, respectively.
+Their moduli are $X^{o(1)}$. Expand the ordinary divisor sums in each
+bound; their least common multiple $q$ is at most $X^\sigma$.
+For fixed shifts there are at most $K_0^{\omega(Q)}$ assignments
+of $d,e$ and the ordinary divisors with $[d,e,q]=Q$, for a fixed
+$K_0$: each prime selects a subset of a fixed list of coordinates.
+The factor $2^{\omega(d)}$ can be absorbed by doubling $K_0$.
+There are $L^{O(1)}$ shift assignments. Since
+$Q\le X^{\delta+\sigma+o(1)}$ with $\delta+\sigma<1/2$, the same
+Bombieri--Vinogradov and Cauchy--Schwarz estimate as in the
+one-mark mixed moment replaces the counts in both bounds by
+\[
+ \frac{\operatorname{li}(2X)-\operatorname{li}(X)}{X}
+       \frac{1_{\rm compatible}}{\varphi(Q)}
+\]
+with total weighted absolute error $O_A(L^{-A})$ for any fixed $A$.
+Compatibility requires the congruences for the ordinary divisors
+and $de\mid m+b$ to agree, and to leave $m+a$ a unit. This is
+an additive estimate, including for tuples with zero local density.
+
+In this density model we may complete both Bonferroni sums over
+$e$ at the same negligible cost. In fact, in absolute value the
+tail past order $J=2\lfloor(\log L)^2\rfloor$ is bounded, after all
+other summations, by
+\[
+ L^{O(1)}2^{-J}\prod_{p\le X}
+                 \left(1+\frac{O(1)}{p-1}\right)=O_A(L^{-A}).
+\]
+To see this, multiply summands by $2^{\omega(e)-J}$, drop
+compatibility and support restrictions except that every prime is at
+most $X$, and count subsets as before. All exponents in these
+bounds depend on the fixed families, not on $C$.
+The two bounds now have the same density main term.
+
+For $p\mid d$ we have $p>w>HL$ for large $X$, and no ordinary
+coordinate is at $a$ or $b$. Thus the imposed class $m+b=0\bmod p$
+is allowed for the mark and is incompatible with every ordinary
+divisibility condition at $p$. The density factors as $1/\varphi(d)$
+times the density for $d=1$ restricted to $(q,d)=1$.
+Dropping that restriction introduces total absolute error
+$\ll L^{O(1)}/w$: indeed some $p>w$ must then occur in both
+$d$ and $q$, costing $(p-1)^{-2}$ in the factored sum;
+all other primes give at most the preceding Euler bound.
+Choose $C$ large enough to absorb this and use the estimate at
+$d=1$ with a further factor
+$\sum_{d\le D}2^{\omega(d)}/\varphi(d)\ll L^{O(1)}$ over squarefree
+$d$. This proves \eqref{eq:chen-errors}.
+
+To evaluate the completed density at $d=1$, use exactly the
+Fourier inversion of Lemma~\ref{lem:mixed}, with $a$ marked
+and $b$ initially sieved. For clarity, write $\Gamma$ for the
+ordinary coordinates, $z_S$ for the sums of their complex variables,
+and $\nu_p(a,b)$ for the number of distinct classes of $a,b$.
+At $p\le w$ the local factor, after extracting $1-1/p$, is
+\[
+ \frac{1}{1-1/p}
+ \left(\frac{p-\nu_p(a,b)}{p-1}
+ +\frac{1}{p-1}\sum_{S\subseteq\Gamma}^{*}(-1)^{|S|}p^{-z_S}\right).
+\]
+The star requires a nonempty subset with common shift modulo $p$
+avoiding both $a$ and $b$. This follows by counting classes
+conditional on $m+a$ being a unit. For $p>w$ use the unaltered
+one-mark factor. The ordinary zeta factors are unchanged: away from
+shift collisions the quotient by them is $1+O(p^{-2})$, since
+$(p-2)/((p-1)(1-1/p))=1+O(p^{-2})$. Below $w$, derivatives
+of the quotient are $O((\log p)/p)$ as before. At zero, if there are
+$t$ distinct ordinary positions and $\mathcal H$ includes these
+positions as well as $a,b$, the quotient at $p\le w$ is
+\[
+       (1-|\mathcal H\bmod p|/p)(1-1/p)^{-t-2}.
+\]
+Beyond $w$ replacing the product at zero by this same singular
+series tail costs $O(1/w)$ in its relative factor, as no collisions
+remain. The comparison at small primes is additive as in the
+one-mark proof; no vanishing factor is divided out. Since
+$\log w=O_C(\log L)$, all its uniform errors remain $o(1)$.
+The result for each fixed ordinary pattern, with the prime
+indicator unscaled, is $V(w)L^{-t-1}$ times the same ordinary
+integral multiplied by the enlarged singular series, plus
+$o(V(w)L^{-t-1})$. Summing over the $O(L^{t+2})$ assignments,
+only equal ordinary subsets in each squared family have nonzero
+integral. The averaged singular series, the two deleted
+positions and their normalization now give \eqref{eq:chen-density}.
+
+\subsection*{The linear sieve}
+Use the classical linear sieve in its sum-of-absolute-remainders
+form (\cite[Chapters 11--12]{FI}; see also the explicit
+form in \cite[Lemma 14]{Mer}). To specify the version: let
+$(a_n)$ be a finitely supported nonnegative sequence of mass $A$,
+and suppose $\sum_{n:\,d\mid n}a_n=Ag(d)+r_d$ for each squarefree
+$d$, where $g$ is multiplicative on squarefree integers, $0\le g(p)<1$
+and
+\[
+ \prod_{u\le p<v}(1-g(p))^{-1}\le
+   \frac{\log v}{\log u}\left(1+\frac{C_0}{\log u}\right)
+                       \quad(2\le u<v)
+\]
+for a fixed $C_0$. At level $D'$ and a nonintegral cutoff
+$Y'=(D')^{1/s}$ with $s\ge1$ in a fixed compact interval,
+the sifted sum $\sum_{(n,P(Y'))=1}a_n$ is at most
+\[
+  \big(F(s)+o(1)\big) A\prod_{p\le Y'}(1-g(p))
+                 +\sum_{\substack{d\le D'\\d\ {\rm squarefree}}}|r_d|,
+\]
+and at least the analogous expression with $f(s)-o(1)$ and the
+remainder sum subtracted. The error $o(1)$ is uniform for these
+parameters as $D'\to\infty$. The required values of the linear
+sieve functions $F,f$ are given below.
+
+Use density $g(\ell)=1/(\ell-1)$ for $w<\ell\le Y$ and
+$g(\ell)=0$ otherwise. More precisely, before applying either sieve
+bound, push the nonnegative masses (including any extra condition
+$p\mid m+b$ with $p>Y$) to the integer
+$\gcd(m+b,P(Y)/P(w))$. This leaves the sifted sum unchanged and
+makes the remainder \emph{zero} for every squarefree divisor
+containing a prime outside $(w,Y]$, including the extra $p$ itself.
+The dimension-one upper
+product condition is uniform in $w$: on any interval $[u,v)$ it is
+bounded by $(\log v/\log u)(1+O(1/\log u))$ by Mertens' formula
+and the convergent correction $\prod_{p\ge u,p>2}(1+O(p^{-2}))$.
+Moreover,
+\[
+ V(w)\prod_{w<p\le Y}\left(1-\frac{1}{p-1}\right)
+        \sim \frac{e^{-\gamma}}{yL}.
+\]
+Here $\gamma$ is Euler's constant.
+For $S_1$ apply the upper bound at level $D$.
+For $S_2$ sum the lower bound over $Y<p\le Z$ with the additional
+condition $p\mid m+b$, at level $D/p$. Write $r_d=A_d-A_1/\varphi(d)$.
+Using the true mass $A_p$, the remainder for squarefree divisor
+$d'$ supported on $w<\ell\le Y$ is
+$r_{pd'}-r_p/\varphi(d')$. The total multiplicity of the first
+part is covered by $2^{\omega(d)}$ at $d=pd'$. For the second,
+$\sum_{d'\le D,\ {\rm squarefree}}1/\varphi(d')\ll L$
+by Mertens' formula. Thus the summed remainders are $o(1)$.
+In the main term we may likewise replace $A_p$ by $A_1/(p-1)$
+using \eqref{eq:chen-errors}. A zero mass gives the trivial
+sieve bound. There is no loss proportional to the number of $p$.
+The lower bound parameter lies in $[2,2+x]$ and the upper one
+is $3+x$. Using the standard linear sieve functions $F,f$, we get
+\begin{align*}
+ S_1&\le \frac{F(3+x)}{y e^\gamma} M_i+o(1),\\
+ S_2&\ge \frac{M_i}{y e^\gamma}
+         \int_0^x f(2+x-t)\frac{\mathrm dt}{1+t}+o(1).
+\end{align*}
+Here $t=\log p/\log Y-1$; Mertens' formula gives the integral.
+The sieve errors are uniform on these compact parameter intervals,
+and the endpoint $f(2)=0$ requires no positive lower estimate.
+For a strict sifting cutoff replace $Y$ there by
+$\lfloor Y\rfloor+1/2$; this changes the parameters by $o(1)$.
+If a lower parameter falls below two, use zero at that point.
+Now $sf(s)=2e^\gamma\log(s-1)$ for $2\le s\le4$,
+$3F(3)=2e^\gamma$ and $(sF(s))'=f(s-1)$ for $s>3$. Hence
+\[
+ S_1-\tfrac12 S_2\le
+ \left\{\frac2\delta\left(1+\int_0^x \frac{\log(1+t)}{2+t}\,\mathrm dt\right)
+  -\frac1y\int_0^x\frac{\log(1+x-t)}{(2+x-t)(1+t)}\,\mathrm dt\right\}M_i
+  +o(1).
+\]
+
+\subsection*{The third sum without switching}
+Choose a nonnegative smooth function $h$ of integral one supported
+compactly in
+\[
+ \Omega=\{0<t,u<0.16,\ t+u<0.233\}.
+\]
+We may take $\int h^2<46$: the area
+$0.233^2/2-0.073^2=0.0218155>1/46$, so approximate its normalized
+indicator from the interior and renormalize.
+Let $G(v_1,v_2)=\int_{t\ge v_1,u\ge v_2}h(t,u)\,\mathrm dt\,\mathrm du$,
+with the usual smooth extension. On the support of $S_3$, both
+$m+a$ and $m+b$ have no prime factor at most $Y$, so
+$D_G(m;a,b)=1$ because $0.16<y$. Consequently
+\[
+ S_3\le\sum_{Y<p<q<r\le Z}\sum'
+      \mathbf E U_{ab}D_G(m;a,b)^2 1_{pqr\mid m+b}.
+\]
+No support divisor, including those in $U_{ab}$, can contain
+$p,q,r$. On expanding, CRT therefore multiplies each unmarked
+density by exactly $1/(pqr)$. The endpoint errors are
+$O(X^{\sigma+2(0.233)+3z-1}L^{O(1)})=o(1)$, by summing the
+unit progression errors over ordinary divisor tuples, the two
+extra divisor pairs, the triples and the logarithmically many
+shift assignments. Indeed, the number of ordered $j$-tuples of
+positive integers with product at most $T$ is bounded by
+$T(\sum_{n\le T}1/n)^j$, and $\sigma+0.466+3z\le 0.9982575<1$.
+The two coordinates of $G$ are paired with
+their copies, giving $\int h^2$ by the unmarked mixed moment.
+The ordinary deletion contribution is again $M_i$: by
+\eqref{eq:fibre} and \eqref{eq:singular}, the $t$ ordinary
+shifts and $a,b$ contribute $L^{-t-2}$ and $O(L^{t+2})$
+assignments, with the same diagonal restriction as before.
+Since $\sum_{Y<p\le Z}p^{-1}=\log(1+x)+o(1)$, this proves
+\[
+                     S_3\le \frac{46}{6}\log^3(1+x)M_i+o(1).
+\]
+
+\subsection*{Rational checks and node count}
+For $0\le t\le x=1/10$ the alternating series for the logarithm gives
+\[
+ \frac{t(1-t)}{2}\le\frac{\log(1+t)}{2+t}
+       \le\frac{t(1-0.9t)}{2},\qquad \log(1+x)<0.096.
+\]
+Indeed the upper bound follows from
+$1-t/2+t^2/3\le(1+t/2)(1-0.9t)$ on this interval.
+Also $(1-x+t)/(1+t)\ge1-x$.
+An entirely rational upper bound for the final coefficient is thus
+\begin{equation}\label{eq:chen-rational}
+ \frac{2}{\delta}\left(1+\frac{x^2}4-\frac{3x^3}{20}\right)
+ -\frac{x^2(1-x)}{4y}+\frac{46(0.096)^3}{12}
+ <3.998850<3.999 .
+\end{equation}
+The expression on the left is exactly $3905118634001/976560546875$.
+This proves \eqref{eq:chen-conclusion}.
+
+By Lemma~\ref{lem:tune}, after fixing the support budget and
+choosing all families sufficiently far along their sequences, we can
+replace $4$ by $\kappa=3.999$ in \eqref{eq:fact}. The weighted counting argument is unchanged. In
+\eqref{eq:criterion}, the required inequalities reduce to $K>\kappa$
+for $k=1$ and $K>2\kappa k^2-2kH_{k-1}-2$ for $k\ge2$.
+The latter threshold ensures $K\ge 2k$ since $H_{k-1}\le k-1$.
+These conditions are exactly \eqref{eq:K}. This completes the proof
+of Theorem~\ref{thm:diff}.\hfill$\square$
+
+
+\appendix
+\begingroup\sloppy
+\section{Unconditional Lean 4.36.0 formalization}\label{app:lean}
+
+The complete proof of Theorems~\ref{thm:chains} and~\ref{thm:diff} has been formalized unconditionally in Lean~4.36.0 over locked Mathlib and upstream analytic number theory dependencies:
+\begin{itemize}
+\item Lean~4.36.0 release: \texttt{\scriptsize 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9}
+\item Mathlib commit: \texttt{\scriptsize fc4f59e577feb1a4956671bc04ac18aaaf8cd842}
+\item Goldbach proof repository (\texttt{CGandGameEngineLearner/\allowbreak goldbach-proofs}) commit:\\
+\texttt{\scriptsize db8f5430ed530c5e27ef5c3cd4e66cd443203cff}
+\end{itemize}
+
+\subsection*{Top-level exported declarations}
+
+All eight top-level declarations live in the namespace \texttt{PrimeGapChains} and are stated purely in terms of standard Lean~4 and Mathlib primitives (\texttt{Nat.nth Nat.Prime} with $0$-based indexing, \texttt{Real.log}, \texttt{harmonic}, \texttt{Monotone}, \texttt{StrictMono}, \texttt{Filter.atTop}, and \texttt{Finset.range}), with no custom wrapper predicates:
+
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Lean declaration & Source file & Mathematical content \\
+\midrule
+\texttt{difference\_boxes} & \texttt{src/PrimeGapChains.lean} & Theorem~\ref{thm:diff}, basic ($\kappa=4$) \\
+\texttt{difference\_boxes\_index\_density} & \texttt{src/PrimeGapChains.lean} & Prime-index density ($\kappa=4$) \\
+\texttt{prime\_gap\_chains} & \texttt{src/PrimeGapChains.lean} & Theorem~\ref{thm:chains} (both dirs., shared $D,c$) \\
+\texttt{prime\_gap\_chains\_index\_density} & \texttt{src/PrimeGapChains.lean} & Prime-index density for chains \\
+\texttt{difference\_boxes\_sharp} & \texttt{plus/PrimeGapChainsSharp.lean} & Theorem~\ref{thm:diff}, sharp ($\kappa=3.999$) \\
+\texttt{difference\_boxes\_sharp\_index\_density} & \texttt{plus/PrimeGapChainsSharp.lean} & Sharp prime-index density \\
+\texttt{four\_nodes} & \texttt{plus/PrimeGapChainsSharp.lean} & Single gap, $K=4$ nodes \\
+\texttt{twenty\_six\_nodes} & \texttt{plus/PrimeGapChainsSharp.lean} & Double gap, $K=26$ nodes \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+In \texttt{prime\_gap\_chains}, the explicit constant $D=4(C+1)(4(A+1))^{8k^2}+2$ and the lower-density constant $c>0$ work simultaneously for both rising (\texttt{rising = true}) and falling (\texttt{rising = false}) gap chains, with every detected chain lying wholly inside $(X,2X]$. In \texttt{proofPlus/CheckTypes.lean}, all eight exported signatures are independently re-checked without custom definitions, together with the exact rational inequality \eqref{eq:chen-rational}.
+
+\subsection*{Implementation notes relative to the paper}
+
+The formalization establishes the exact theorems stated in Section~\ref{sec:intro} while making three minor technical adaptations to streamline mechanization:
+\begin{enumerate}
+\item \emph{Weight tuning (Section~\ref{sec:weights}):} Rather than the Chebyshev-truncated high-dimensional product of Lemma~\ref{lem:tune}, the Lean proof (\texttt{ChannelBudget}, \texttt{PoissonBox}, \texttt{Tune}) uses finitely many smooth functions whose derivatives have pairwise disjoint supports on $(0,\infty)$, combined with a finite multi-degree truncation box whose Poisson tail is bounded explicitly.
+\item \emph{Initial-sieve total mass (Section~\ref{sec:pair-below-four}):} For the Chen-type upper bound, \texttt{PairCalibration}, \texttt{SelbergFloor}, and \texttt{SelbergLimit} prove the required one-sided upper bound on the pre-sifted mass directly from the distribution remainder, rather than formalizing the two-sided asymptotic equality \eqref{eq:chen-density} as a standalone lemma.
+\item \emph{Linear-sieve endpoints (Section~\ref{sec:pair-below-four}):} The Lean proof uses strict upper cutoffs $w<p<Y$ and $Y\le p<Z$, matching the upstream quantitative one-dimensional linear sieve \texttt{\footnotesize linearSieve\_quantitative\_bounds}; the pointwise inequalities and rational coefficient check ($<3.9989<3.999$) are verified directly for these endpoints.
+\end{enumerate}
+
+\subsection*{Upstream dependencies, audit, and offline kernel replay}
+
+Both editions reuse the classical prime-counting Bombieri--Vinogradov theorem (\texttt{\footnotesize bombieriVinogradov\_piAP}) from \texttt{lixiang90}'s library \texttt{\footnotesize AnalyticNumberTheory-Lean}, as ported in the locked Goldbach proof repository above; the sharp edition additionally imports the quantitative linear sieve \texttt{\footnotesize linearSieve\_quantitative\_bounds} from the same library. All 42 upstream modules (basic edition) and 76 upstream modules (sharp edition) were freshly rebuilt from source into a clean object directory.
+
+Whole-corpus audits (\texttt{src/Audit.lean} for 89 basic modules / 1,075 theorem declarations; \texttt{plus/AuditPlus.lean} for 147 sharp modules / 1,501 theorem declarations; and merged clean-build audits) confirmed zero \texttt{sorry}, zero custom axioms, and transitive axiom union strictly equal to $\{\text{\texttt{propext}}, \text{\texttt{Classical.choice}}, \text{\texttt{Quot.sound}}\}$.
+
+Both merged exports pass standalone empty-environment replay via \texttt{leanchecker --from-export} with \texttt{LEAN\_PATH} unset, returning \texttt{Lean default kernel accepts the solution} (exit code~0):
+\begin{itemize}
+\item \textbf{Sharp edition} (all 8 targets, 62,033 theorem records, 712,227,306 bytes):\\
+\texttt{\scriptsize SHA-256: f78b705d84a77b5062394cd9fb6808c27493e76117724f6887b4309dc7c14d33}
+\item \textbf{Basic edition} (4 targets, 60,841 theorem records, 672,891,936 bytes):\\
+\texttt{\scriptsize SHA-256: 70b2bcbfb2a4c22ed70dfeabb2fe844c074509e4e75022548860a33fc2a761b6}
+\end{itemize}
+
+\endgroup
+\clearpage
+\begin{thebibliography}{99}
+\small
+\bibitem{BF}
+R.~Baker and T.~Freiberg,
+\href{https://doi.org/10.1093/qmath/haw003}{Limit points and long
+gaps between primes}, \emph{Q. J. Math.} \textbf{67} (2016),
+233--260. See also \arxiv{1510.08054}.
+
+\bibitem{BFM}
+W.~D. Banks, T.~Freiberg and J.~Maynard,
+\href{https://doi.org/10.1112/plms/pdw036}{On limit points of the
+sequence of normalized prime gaps}, \emph{Proc. Lond. Math. Soc.}
+(3) \textbf{113} (2016), 515--539.
+\href{https://ora.ox.ac.uk/objects/uuid:aa4199bb-d60f-4da4-875e-7f84b6099d32/files/mf71be4f5154aa0ae79b008e721c48f24}{Oxford
+repository version}, Theorem~1.3, p.~3.
+
+\bibitem{BFMpre}
+W.~D. Banks, T.~Freiberg and J.~Maynard, On limit points of the
+sequence of normalized prime gaps, earlier version,
+\arxiv{1404.5094v2} (2014), Theorem~1.3, p.~3.
+
+\bibitem{BFTB}
+W.~D. Banks, T.~Freiberg and C.~L. Turnage-Butterbaugh,
+\href{https://doi.org/10.4064/aa167-3-4}{Consecutive primes in
+tuples}, \emph{Acta Arith.} \textbf{167} (2015), 261--266.
+See also \arxiv{1311.7003v3}.
+
+\bibitem{BV}
+V.~Chandee, C.~David, D.~Koukoulopoulos and E.~Smith,
+\href{https://doi.org/10.1093/imrn/rnt120}{Group structures of
+elliptic curves over finite fields}, \emph{Int. Math. Res. Not.}
+\textbf{2014} (2014), 5230--5248. For the prime-counting form
+of Bombieri--Vinogradov see \arxiv{1210.3880v2}, Lemma~3.4.
+
+\bibitem{DLZ}
+Y.~Ding, H.~Li and Z.~Zhang, Almost additive complements and
+cancellation between divisor sums of adjacent dimensions,
+\arxiv{2612.11137v1} (2026).
+
+\bibitem{FMT}
+K.~Ford, J.~Maynard and T.~Tao, Chains of large gaps between
+primes, in \emph{Irregularities in the Distribution of Prime Numbers},
+Springer, 2018, 1--21. See also \arxiv{1511.04468}.
+
+\bibitem{FI}
+J.~Friedlander and H.~Iwaniec, \emph{Opera de cribro}, American
+Mathematical Society Colloquium Publications \textbf{57}, American
+Mathematical Society, Providence, RI, 2010.
+
+\bibitem{Maynard}
+J.~Maynard, \href{https://doi.org/10.1112/S0010437X16007296}{Dense
+clusters of primes in subsets}, \emph{Compos. Math.} \textbf{152}
+(2016), 1517--1554. See also \arxiv{1405.2593v2}.
+
+\bibitem{Mer}
+J.~Merikoski, \href{https://doi.org/10.1112/jlms.12314}{Limit
+points of normalized prime gaps}, \emph{J. Lond. Math. Soc.}
+(2) \textbf{102} (2020), 99--124. See also \arxiv{1811.03008v3},
+especially Lemma~14 for the linear sieve.
+
+\bibitem{OAI}
+OpenAI, \href{https://github.com/openai/math/blob/main/preprints/Positive-lower-density-of-large-prime-gaps-September-25-2026/main.pdf}{Positive
+lower density of large prime gaps}, preprint, 25 September 2026.
+\end{thebibliography}
+
+\end{document}
+
